@@ -19,8 +19,8 @@ apply plugin: 'com.android.application'
 apply plugin: 'me.tatarka.retrolambda'
 
 android {
-    compileSdkVersion 26
-    buildToolsVersion '26.0.2'
+    compileSdkVersion 30
+    buildToolsVersion '26.0.3'
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -29,9 +29,9 @@ android {
 
     defaultConfig {
         applicationId "com.tnovoselec.beautifulweather"
-        minSdkVersion 19
-        targetSdkVersion 26
-        versionCode 3
+        minSdkVersion 23
+        targetSdkVersion 30
+        versionCode 4
         versionName "1.0.1"
         multiDexEnabled true
     }
