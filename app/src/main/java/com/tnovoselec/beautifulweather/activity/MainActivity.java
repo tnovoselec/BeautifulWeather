@@ -22,17 +22,16 @@ import com.tnovoselec.beautifulweather.ui.view.WeatherIconView;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.v4.app.ActivityCompat;
-import android.support.v4.content.ContextCompat;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.TextView;
 import android.widget.Toast;
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.OnClick;
+
+import androidx.annotation.NonNull;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
 import rx.Subscription;
 import rx.android.schedulers.AndroidSchedulers;
 import rx.schedulers.Schedulers;
@@ -42,31 +41,14 @@ public class MainActivity extends BaseActivity {
 
   private static final int LOCATION_PERMISSION_REQUEST = 123;
 
-  @BindView(R.id.forecast_container)
   View forecastContainer;
-
-  @BindView(R.id.list_container)
   ViewGroup listContainer;
-
-  @BindView(R.id.first_view)
   DaySectionView firstView;
-
-  @BindView(R.id.second_view)
   DaySectionView secondView;
-
-  @BindView(R.id.third_view)
   DaySectionView thirdView;
-
-  @BindView(R.id.fourth_view)
   DaySectionView fourthView;
-
-  @BindView(R.id.progress_container)
   View progressContainer;
-
-  @BindView(R.id.loader_icon)
   WeatherIconView loaderIcon;
-
-  @BindView(R.id.city_name)
   TextView cityName;
 
   @Inject
@@ -86,11 +68,25 @@ public class MainActivity extends BaseActivity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
-    ButterKnife.bind(this, this);
+    forecastContainer = findViewById(R.id.forecast_container);
+    listContainer = findViewById(R.id.list_container);
+    firstView = findViewById(R.id.first_view);
+    secondView = findViewById(R.id.second_view);
+    thirdView = findViewById(R.id.third_view);
+    fourthView = findViewById(R.id.fourth_view);
+    progressContainer = findViewById(R.id.progress_container);
+    loaderIcon = findViewById(R.id.loader_icon);
+    cityName = findViewById(R.id.city_name);
 
     sectionChoreographer = new SectionChoreographer(listContainer,
         Arrays.asList(firstView, secondView, thirdView, fourthView));
     sectionChoreographer.initialize();
+
+
+    firstView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
+    secondView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
+    thirdView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
+    fourthView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
   }
 
   @Override
@@ -174,11 +170,6 @@ public class MainActivity extends BaseActivity {
         .alpha(0)
         .setInterpolator(new DecelerateInterpolator())
         .withEndAction(() -> progressContainer.setVisibility(View.GONE));
-  }
-
-  @OnClick({R.id.first_view, R.id.second_view, R.id.third_view, R.id.fourth_view})
-  public void onSectionClick(View sectionView) {
-    sectionChoreographer.onSectionClicked(sectionView);
   }
 
   private void addSubscription(Subscription subscription) {

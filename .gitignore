@@ -29,3 +29,5 @@ proguard/
 BeautifulWeather.iml
 app/app.iml
 keystore.jks
+upload.keystore
+upload_certificate.pem

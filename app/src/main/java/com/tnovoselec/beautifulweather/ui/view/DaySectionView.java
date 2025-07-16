@@ -19,30 +19,15 @@ import android.view.animation.Interpolator;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
-import butterknife.BindView;
-import butterknife.ButterKnife;
 
 public class DaySectionView extends LinearLayout {
 
-  @BindView(R.id.day_section_name)
   TextView name;
-
-  @BindView(R.id.day_section_description)
   TextView description;
-
-  @BindView(R.id.day_section_temperature)
   TextView temperature;
-
-  @BindView(R.id.day_section_wind)
   TextView wind;
-
-  @BindView(R.id.day_section_humidity)
   TextView humidity;
-
-  @BindView(R.id.day_section_icon)
   WeatherIconView icon;
-
-  @BindView(R.id.animation_data_container)
   View animationDataContainer;
 
   private DaySectionData daySectionData;
@@ -61,7 +46,6 @@ public class DaySectionView extends LinearLayout {
   public DaySectionView(Context context, AttributeSet attrs, int defStyleAttr) {
     super(context, attrs, defStyleAttr);
     init(context);
-    ButterKnife.bind(this);
   }
 
   private void init(Context context) {
@@ -77,6 +61,15 @@ public class DaySectionView extends LinearLayout {
         return true;
       }
     });
+
+    name = findViewById(R.id.day_section_name);
+    description = findViewById(R.id.day_section_description);
+    temperature = findViewById(R.id.day_section_temperature);
+    wind = findViewById(R.id.day_section_wind);
+    humidity = findViewById(R.id.day_section_humidity);
+    icon = findViewById(R.id.day_section_icon);
+    animationDataContainer = findViewById(R.id.animation_data_container);
+
   }
 
   public void setDaySectionData(DaySectionData daySectionData) {

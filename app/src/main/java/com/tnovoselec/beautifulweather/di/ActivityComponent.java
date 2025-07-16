@@ -24,7 +24,7 @@ public interface ActivityComponent extends ApplicationComponent{
                                          ComponentProvider<ApplicationComponent> applicationComponentProvider) {
       return DaggerActivityComponent.builder()
           .applicationComponent(applicationComponentProvider.getComponent())
-          .activityModule(new ActivityModule(injectorActivity))
+//          .activityModule(new ActivityModule(injectorActivity))
           .build();
     }
 
