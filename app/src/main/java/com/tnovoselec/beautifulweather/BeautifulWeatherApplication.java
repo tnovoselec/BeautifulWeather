@@ -5,9 +5,6 @@ import com.tnovoselec.beautifulweather.di.ComponentFactory;
 import com.tnovoselec.beautifulweather.di.ComponentProvider;
 
 import android.app.Application;
-import android.content.Context;
-
-import androidx.multidex.MultiDex;
 
 public class BeautifulWeatherApplication extends Application implements ComponentProvider<ApplicationComponent> {
 
@@ -22,12 +19,6 @@ public class BeautifulWeatherApplication extends Application implements Componen
   protected void inject() {
     applicationComponent = ComponentFactory.createApplicationComponent(this);
     applicationComponent.inject(this);
-  }
-
-  @Override
-  protected void attachBaseContext(Context base) {
-    super.attachBaseContext(base);
-    MultiDex.install(this);
   }
 
   @Override
