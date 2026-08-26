@@ -31,6 +31,9 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import rx.Subscription;
 import rx.android.schedulers.AndroidSchedulers;
@@ -41,6 +44,7 @@ public class MainActivity extends BaseActivity {
 
   private static final int LOCATION_PERMISSION_REQUEST = 123;
 
+  ViewGroup mainContainer;
   View forecastContainer;
   ViewGroup listContainer;
   DaySectionView firstView;
@@ -68,6 +72,7 @@ public class MainActivity extends BaseActivity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
+    mainContainer = findViewById(R.id.main_container);
     forecastContainer = findViewById(R.id.forecast_container);
     listContainer = findViewById(R.id.list_container);
     firstView = findViewById(R.id.first_view);
@@ -78,6 +83,8 @@ public class MainActivity extends BaseActivity {
     loaderIcon = findViewById(R.id.loader_icon);
     cityName = findViewById(R.id.city_name);
 
+    applyWindowInsets();
+
     sectionChoreographer = new SectionChoreographer(listContainer,
         Arrays.asList(firstView, secondView, thirdView, fourthView));
     sectionChoreographer.initialize();
@@ -87,6 +94,32 @@ public class MainActivity extends BaseActivity {
     secondView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
     thirdView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
     fourthView.setOnClickListener(view -> sectionChoreographer.onSectionClicked(view));
+  }
+
+  /**
+   * Keeps the section colours and the city name bar drawing full bleed under the system bars,
+   * while insetting their content so nothing is occluded.
+   */
+  private void applyWindowInsets() {
+    final int cityNameBasePadding = cityName.getPaddingTop();
+
+    ViewCompat.setOnApplyWindowInsetsListener(mainContainer, (view, windowInsets) -> {
+      Insets bars = windowInsets.getInsets(
+          WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+
+      // Padding never clips a view's background, so the section colours stay full bleed.
+      // Only firstView takes the top inset: SectionChoreographer never translates it, so it
+      // is always the section sitting behind the status bar.
+      firstView.setPadding(bars.left, bars.top, bars.right, 0);
+      secondView.setPadding(bars.left, 0, bars.right, 0);
+      thirdView.setPadding(bars.left, 0, bars.right, 0);
+      fourthView.setPadding(bars.left, 0, bars.right, 0);
+
+      cityName.setPadding(cityNameBasePadding + bars.left, cityNameBasePadding,
+          cityNameBasePadding + bars.right, cityNameBasePadding + bars.bottom);
+
+      return windowInsets;
+    });
   }
 
   @Override

@@ -1,7 +1,10 @@
 package com.tnovoselec.beautifulweather.activity;
 
+import android.graphics.Color;
 import android.os.Bundle;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.tnovoselec.beautifulweather.BeautifulWeatherApplication;
@@ -15,6 +18,12 @@ public abstract class BaseActivity extends AppCompatActivity implements Componen
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    // API 36 enforces edge-to-edge; enabling it here makes the layout behave the same way
+    // down to minSdk. The status bar sits on the light morning section, the navigation bar
+    // on the black city name bar, so the bars get fixed appearances instead of auto.
+    EdgeToEdge.enable(this,
+        SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK),
+        SystemBarStyle.dark(Color.TRANSPARENT));
     super.onCreate(savedInstanceState);
     injectMe();
   }

@@ -26,6 +26,8 @@ android {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // EdgeToEdge/WindowInsets APIs; appcompat only pulls activity 1.7.0 transitively
+    implementation("androidx.activity:activity:1.13.0")
 
     implementation 'io.reactivex:rxandroid:1.2.1'
     implementation 'io.reactivex:rxjava:1.3.0'
