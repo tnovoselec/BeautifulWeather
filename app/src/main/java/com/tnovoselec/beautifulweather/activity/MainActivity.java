@@ -9,7 +9,6 @@ import javax.inject.Inject;
 
 import com.tnovoselec.beautifulweather.R;
 import com.tnovoselec.beautifulweather.api.WeatherService;
-import com.tnovoselec.beautifulweather.business.CityNameDealer;
 import com.tnovoselec.beautifulweather.business.LocationDealer;
 import com.tnovoselec.beautifulweather.business.ModelConverter;
 import com.tnovoselec.beautifulweather.di.ActivityComponent;
@@ -28,11 +27,14 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.ColorRes;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import rx.Subscription;
@@ -43,6 +45,12 @@ import rx.subscriptions.CompositeSubscription;
 public class MainActivity extends BaseActivity {
 
   private static final int LOCATION_PERMISSION_REQUEST = 123;
+
+  /**
+   * Luminance at which black and white have equal contrast against a background. Above it dark
+   * status bar icons read better, below it light ones do.
+   */
+  private static final double LIGHT_ICON_LUMINANCE_THRESHOLD = 0.18;
 
   ViewGroup mainContainer;
   View forecastContainer;
@@ -60,9 +68,6 @@ public class MainActivity extends BaseActivity {
 
   @Inject
   LocationDealer locationDealer;
-
-  @Inject
-  CityNameDealer cityNameDealer;
 
   private CompositeSubscription subscriptions = new CompositeSubscription();
 
@@ -122,6 +127,17 @@ public class MainActivity extends BaseActivity {
     });
   }
 
+  /**
+   * Under edge-to-edge the status bar sits on the first section, whose colour depends on which
+   * part of the day the forecast starts with, so the icon appearance has to follow the data.
+   */
+  private void updateStatusBarAppearance(@ColorRes int sectionBackground) {
+    int color = ContextCompat.getColor(this, sectionBackground);
+    boolean useDarkIcons = ColorUtils.calculateLuminance(color) > LIGHT_ICON_LUMINANCE_THRESHOLD;
+    WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+        .setAppearanceLightStatusBars(useDarkIcons);
+  }
+
   @Override
   protected void inject(ActivityComponent activityComponent) {
     activityComponent.inject(this);
@@ -145,7 +161,6 @@ public class MainActivity extends BaseActivity {
 
     } else {
       Subscription subscription = locationDealer.getLocationUpdatesObservable()
-          .flatMap(location -> cityNameDealer.getCityName(location))
           .flatMap(location -> weatherService.getForecast(location))
           .map(ModelConverter::fromHourlyForecast)
           .subscribeOn(Schedulers.io())
@@ -183,6 +198,8 @@ public class MainActivity extends BaseActivity {
     thirdView.setDaySectionData(daySections.get(2));
     fourthView.setDaySectionData(daySections.get(3));
     forecastContainer.setVisibility(View.VISIBLE);
+
+    updateStatusBarAppearance(daySections.get(0).getBackground());
 
     cityName.setText(dayData.getCity().getName());
 

@@ -1,8 +1,8 @@
 package com.tnovoselec.beautifulweather.api;
 
-import android.util.Log;
-
 import com.tnovoselec.beautifulweather.api.model.HourlyForecast;
+
+import android.location.Location;
 
 import rx.Observable;
 
@@ -14,13 +14,8 @@ public class WeatherService {
     this.weatherApi = weatherApi;
   }
 
-//  public Observable<HourlyForecast> getForecast(double latitude, double longitude) {
-//    Log.e("getForecast", "latitude: " + latitude + " longitude: " + longitude);
-//    return weatherApi.getForecast(latitude, longitude);
-//  }
-
-  public Observable<HourlyForecast> getForecast(String cityName) {
-    return weatherApi.getForecast(cityName);
+  public Observable<HourlyForecast> getForecast(Location location) {
+    return weatherApi.getForecast(location.getLatitude(), location.getLongitude());
   }
 
 }

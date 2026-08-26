@@ -19,8 +19,10 @@ public abstract class BaseActivity extends AppCompatActivity implements Componen
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     // API 36 enforces edge-to-edge; enabling it here makes the layout behave the same way
-    // down to minSdk. The status bar sits on the light morning section, the navigation bar
-    // on the black city name bar, so the bars get fixed appearances instead of auto.
+    // down to minSdk. The app has no dark theme, so auto styling would pick the wrong icons
+    // when the system is in dark mode: the status bar starts on the light loader background
+    // (MainActivity restyles it once the forecast colours are known) and the navigation bar
+    // always sits on the black city name bar.
     EdgeToEdge.enable(this,
         SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK),
         SystemBarStyle.dark(Color.TRANSPARENT));
