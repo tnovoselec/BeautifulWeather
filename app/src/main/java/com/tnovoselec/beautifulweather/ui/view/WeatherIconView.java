@@ -49,14 +49,22 @@ public class WeatherIconView extends View {
     super.onSizeChanged(w, h, oldw, oldh);
     this.width = w;
     this.height = h;
+    // Sections are resized when the window changes, so the painter has to follow along or it
+    // keeps drawing at the size it was given when the icon was set.
+    if (iconPainter != null) {
+      iconPainter.onSizeChanged(w, h, oldw, oldh);
+    }
   }
 
   @Override
   protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    if (iconPainter != null) {
-      iconPainter.paint(canvas);
+    // Painters derive their geometry from the view size. At zero size the paths are degenerate,
+    // and MoonPainter reads coordinates off a zero length path and throws.
+    if (iconPainter == null || width == 0 || height == 0) {
+      return;
     }
+    iconPainter.paint(canvas);
     invalidate();
   }
 

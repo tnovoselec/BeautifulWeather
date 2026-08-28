@@ -4,7 +4,6 @@ package com.tnovoselec.beautifulweather.ui;
 import android.os.Handler;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
 import com.tnovoselec.beautifulweather.ui.view.DaySectionView;
@@ -18,7 +17,8 @@ public class SectionChoreographer {
   private static final int DEFAULT_SELECTION = 0;
   private static final int DELAY_INTERVAL = 250;
 
-  private int defaultTranslationY;
+  /** The sections that stay collapsed, sharing the half of the container below the selected one. */
+  private static final int COLLAPSED_SECTIONS = 3;
 
   private final List<DaySectionView> daySectionViews;
 
@@ -29,6 +29,8 @@ public class SectionChoreographer {
   private Handler handler = new Handler();
 
   private boolean initialized;
+
+  private int sectionHeight;
 
   public SectionChoreographer(ViewGroup mainContainer, List<DaySectionView> daySectionViews) {
     this.mainContainer = mainContainer;
@@ -42,59 +44,78 @@ public class SectionChoreographer {
 
     initialized = true;
 
-    mainContainer.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-      @Override
-      public boolean onPreDraw() {
-        mainContainer.getViewTreeObserver().removeOnPreDrawListener(this);
-        defaultTranslationY = mainContainer.getMeasuredHeight() / 2;
-        setUpChildren();
-        return true;
-      }
-    });
+    // Sections are sized from the container rather than the display, and re-laid out whenever it
+    // changes height, so rotation and multi-window or freeform resizes stay correct. API 36
+    // ignores orientation and resizability restrictions on large screens, so the window can
+    // change size at any time.
+    mainContainer.addOnLayoutChangeListener(
+        (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+          if (bottom - top != oldBottom - oldTop) {
+            setUpChildren(bottom - top);
+          }
+        });
+
+    if (mainContainer.getHeight() > 0) {
+      setUpChildren(mainContainer.getHeight());
+    }
   }
 
-  private void setUpChildren() {
-    for (int i = 1; i < daySectionViews.size(); i++) {
+  private void setUpChildren(int containerHeight) {
+    sectionHeight = containerHeight / 2;
+
+    for (int i = 0; i < daySectionViews.size(); i++) {
       DaySectionView daySectionView = daySectionViews.get(i);
-      float translation = (i - 1) * defaultTranslationY / 3 + defaultTranslationY;
-      daySectionView.setTranslationY(translation);
-      daySectionView.hideIcon();
-      daySectionView.hideDataContainer();
+
+      ViewGroup.LayoutParams params = daySectionView.getLayoutParams();
+      params.height = sectionHeight;
+      daySectionView.setLayoutParams(params);
+
+      daySectionView.animate().cancel();
+      daySectionView.setTranslationY(translationFor(i));
+
+      if (i != currentSelection) {
+        daySectionView.hideIcon();
+        daySectionView.hideDataContainer();
+      }
     }
+  }
+
+  /**
+   * The selected section fills the upper half of the container and the rest collapse into equal
+   * strips below it, keeping their order.
+   */
+  private float translationFor(int index) {
+    int steps = index <= currentSelection ? index : index + COLLAPSED_SECTIONS - 1;
+    return steps * sectionHeight / (float) COLLAPSED_SECTIONS;
   }
 
   public void onSectionClicked(View view) {
     DaySectionView sectionView = (DaySectionView) view;
     final int index = daySectionViews.indexOf(sectionView);
 
-    if (index == currentSelection) {
+    if (index == currentSelection || sectionHeight == 0) {
       return;
     }
-    if (index < currentSelection) {
-      shift(index + 1, currentSelection, false);
-    } else if (index > currentSelection) {
-      shift(currentSelection + 1, index, true);
-    }
 
-    daySectionViews.get(currentSelection).animateIcon(index < currentSelection, true);
-    final int currentCopy = currentSelection;
-    handler.postDelayed(() -> daySectionViews.get(index).animateIcon(index < currentCopy, false), DELAY_INTERVAL);
+    final int previousSelection = currentSelection;
+    currentSelection = index;
+    shift();
+
+    daySectionViews.get(previousSelection).animateIcon(index < previousSelection, true);
+    handler.postDelayed(
+        () -> daySectionViews.get(index).animateIcon(index < previousSelection, false), DELAY_INTERVAL);
 
     handler.postDelayed(() -> {
       daySectionViews.get(index).animateDataContainer();
-      daySectionViews.get(currentCopy).hideDataContainer();
+      daySectionViews.get(previousSelection).hideDataContainer();
     }, 2 * DELAY_INTERVAL);
-    currentSelection = index;
   }
 
-  private void shift(int from, int to, boolean up) {
-    for (int i = from; i <= to; i++) {
-
-      DaySectionView daySectionView = daySectionViews.get(i);
-      float translationStep = i * defaultTranslationY / 3;
-      daySectionView
+  private void shift() {
+    for (int i = 0; i < daySectionViews.size(); i++) {
+      daySectionViews.get(i)
           .animate()
-          .translationY(up ? translationStep : translationStep + defaultTranslationY * 2 / 3)
+          .translationY(translationFor(i))
           .setInterpolator(new AccelerateDecelerateInterpolator())
           .setDuration(2 * DELAY_INTERVAL);
     }

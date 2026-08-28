@@ -4,7 +4,6 @@ import static com.tnovoselec.beautifulweather.ui.util.FormatUtils.formatDescript
 
 import com.tnovoselec.beautifulweather.R;
 import com.tnovoselec.beautifulweather.model.DaySectionData;
-import com.tnovoselec.beautifulweather.ui.util.VisualUtils;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -12,12 +11,10 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.Interpolator;
 import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 public class DaySectionView extends LinearLayout {
@@ -50,17 +47,8 @@ public class DaySectionView extends LinearLayout {
 
   private void init(Context context) {
     LayoutInflater.from(context).inflate(R.layout.item_section, this);
-    final int screenHeight = VisualUtils.getScreenHeight();
-    this.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-      @Override
-      public boolean onPreDraw() {
-        getViewTreeObserver().removeOnPreDrawListener(this);
-        RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) getLayoutParams();
-        params.height = screenHeight / 2;
-        setLayoutParams(params);
-        return true;
-      }
-    });
+
+    // Height is set by SectionChoreographer from the container size, not from the display.
 
     name = findViewById(R.id.day_section_name);
     description = findViewById(R.id.day_section_description);
