@@ -12,10 +12,15 @@
 bin/
 gen/
 
-# Gradle files
+# Gradle & Kotlin files
 .gradle/
+.kotlin/
 build/
 /*/build/
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
 
 # Local configuration file (sdk path, etc)
 local.properties
