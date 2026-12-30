@@ -76,7 +76,23 @@ If `OPENWEATHER_API_KEY` is omitted or blank, the app automatically starts in **
 
 # Install Debug APK on a connected device/emulator
 ./gradlew :app:installDebug
+
+# Build Release App Bundle (.aab) — signed automatically when UPLOAD_* properties are configured
+./gradlew :app:bundleRelease
 ```
+
+#### Release Signing (Google Play Upload Key)
+
+Add the following gitignored properties to `local.properties` (or pass as `-P` Gradle properties / environment variables) to sign `:app:bundleRelease` and `:app:assembleRelease` automatically with `upload.keystore`:
+
+```properties
+UPLOAD_STORE_FILE=upload.keystore
+UPLOAD_STORE_PASSWORD=your_store_password
+UPLOAD_KEY_ALIAS=upload
+UPLOAD_KEY_PASSWORD=your_key_password
+```
+
+(`UPLOAD_STORE_FILE` defaults to `upload.keystore` and `UPLOAD_KEY_ALIAS` defaults to `upload`.)
 
 ### iOS (macOS + Xcode)
 
