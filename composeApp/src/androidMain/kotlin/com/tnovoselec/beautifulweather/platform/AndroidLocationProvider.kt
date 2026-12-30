@@ -5,6 +5,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -16,6 +19,7 @@ import com.tnovoselec.beautifulweather.domain.LocationResult
 import com.tnovoselec.beautifulweather.domain.model.Coordinates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -89,19 +93,31 @@ class AndroidLocationProvider(
         }
 
         return try {
-            var currentLocationError: Exception? = null
-            val currentLocation = try {
-                fetchCurrentLocation()
+            var lastError: Exception? = null
+            val fusedLocation = try {
+                fetchCurrentLocation() ?: fetchLastLocation()
             } catch (e: SecurityException) {
                 throw e
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                currentLocationError = e
+                lastError = e
                 null
             }
 
-            val location = currentLocation ?: fetchLastLocation()
+            // Fall back to the platform LocationManager when Play Services is unavailable
+            // or disconnected (e.g. AOSP emulators without GMS).
+            val location = fusedLocation ?: try {
+                fetchPlatformLocation()
+            } catch (e: SecurityException) {
+                throw e
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (lastError == null) lastError = e
+                null
+            }
+
             if (location != null) {
                 LocationResult.Success(
                     Coordinates(
@@ -111,7 +127,7 @@ class AndroidLocationProvider(
                 )
             } else {
                 LocationResult.Unavailable(
-                    reason = currentLocationError?.message?.takeIf { it.isNotBlank() }
+                    reason = lastError?.message?.takeIf { it.isNotBlank() }
                         ?: DEFAULT_UNAVAILABLE_REASON,
                 )
             }
@@ -126,6 +142,59 @@ class AndroidLocationProvider(
                 reason = e.message?.takeIf { it.isNotBlank() } ?: DEFAULT_UNAVAILABLE_REASON,
             )
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun fetchPlatformLocation(): Location? {
+        val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return null
+
+        val providers = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(LocationManager.FUSED_PROVIDER)
+            }
+            add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.PASSIVE_PROVIDER)
+        }
+
+        val cached = providers
+            .mapNotNull { provider ->
+                runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+            }
+            .maxByOrNull { it.time }
+        if (cached != null) return cached
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val activeProvider = providers.firstOrNull { provider ->
+                provider != LocationManager.PASSIVE_PROVIDER &&
+                    runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
+            } ?: return null
+
+            return withTimeoutOrNull(PLATFORM_LOCATION_TIMEOUT_MS) {
+                suspendCancellableCoroutine { continuation ->
+                    val signal = CancellationSignal()
+                    continuation.invokeOnCancellation { signal.cancel() }
+                    try {
+                        manager.getCurrentLocation(
+                            activeProvider,
+                            signal,
+                            appContext.mainExecutor,
+                        ) { loc ->
+                            if (continuation.isActive) {
+                                continuation.resume(loc)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(e)
+                        }
+                    }
+                }
+            }
+        }
+
+        return null
     }
 
     @SuppressLint("MissingPermission")
@@ -174,5 +243,6 @@ class AndroidLocationProvider(
 
     private companion object {
         const val DEFAULT_UNAVAILABLE_REASON = "Unable to determine device location."
+        const val PLATFORM_LOCATION_TIMEOUT_MS = 10_000L
     }
 }
