@@ -64,30 +64,40 @@
 
 ### REQ-303: Container-Relative Section Sizing & Collapsed Strip Math
 
-**Contract**: `SectionChoreography` computes layout dimensions strictly from the forecast container's current measured height (`containerHeight`, never display metrics) so rotation, split-screen, foldable changes, and Desktop window resizing remain exact:
-- `sectionHeight = containerHeight / 2f` (selected band occupies `50%` of the forecast container)
-- `collapsedHeight = sectionHeight / 3f` (`= containerHeight / 6f`; 3 collapsed strips share the remaining `50%`)
+**Contract**: `SectionChoreography` computes layout dimensions strictly from the forecast container's current measured usable height below the top system-bar / cutout inset (`usableHeight = (containerHeight - topInset).coerceAtLeast(0f)`, never display metrics) so rotation, split-screen, foldable changes, and Desktop window resizing remain exact while keeping every band's usable height identical:
+- `usableHeight = (containerHeight - topInset).coerceAtLeast(0f)`
+- `sectionHeight = usableHeight / 2f` (selected band's usable area occupies `50%` of the usable forecast height)
+- `collapsedHeight = sectionHeight / 3f` (`= usableHeight / 6f`; 3 collapsed strips share the remaining `50%` equally)
 - For `index in 0..3` and `selectedIndex in 0..3`:
   - `steps = if (index <= selectedIndex) index else index + 2`
-  - `translationY(index, selectedIndex, containerHeight) = steps * (sectionHeight / 3f)`
+  - `translationY(index, selectedIndex, sectionHeight) = steps * (sectionHeight / 3f)`
+  - `bandTopY(index, selectedIndex, containerHeight, topInset)`:
+    - `0f` when `index == 0` (so band `0` bleeds full-bleed behind the status bar / cutout)
+    - `topInset + translationY(index, selectedIndex, sectionHeight)` when `index > 0`
 
-- **Given** `containerHeight = 600f` (`sectionHeight = 300f`, `collapsedHeight = 100f`)
+- **Given** `containerHeight = 600f` and `topInset = 0f` (`sectionHeight = 300f`, `collapsedHeight = 100f`)
 - **When** `selectedIndex = 0`
-- **Then** `translationY` values are `[0f, 300f, 400f, 500f]`
+- **Then** `bandTopY` values are `[0f, 300f, 400f, 500f]`
 - **When** `selectedIndex = 1`
-- **Then** `translationY` values are `[0f, 100f, 400f, 500f]`
+- **Then** `bandTopY` values are `[0f, 100f, 400f, 500f]`
 - **When** `selectedIndex = 2`
-- **Then** `translationY` values are `[0f, 100f, 200f, 500f]`
+- **Then** `bandTopY` values are `[0f, 100f, 200f, 500f]`
 - **When** `selectedIndex = 3`
-- **Then** `translationY` values are `[0f, 100f, 200f, 300f]`
+- **Then** `bandTopY` values are `[0f, 100f, 200f, 300f]`
 
-- **Given** `containerHeight` resizes from `600f` to `900f` while `selectedIndex = 2`
+- **Given** `containerHeight = 720f` and `topInset = 120f` (`usableHeight = 600f`, `sectionHeight = 300f`, `collapsedHeight = 100f`)
+- **When** `selectedIndex = 0`
+- **Then** `bandTopY` values are `[0f, 420f, 520f, 620f]` (band `0` visible height is `420f = 120f inset + 300f usable`; bands `1..3` each have `100f` usable height)
+- **When** `selectedIndex = 2`
+- **Then** `bandTopY` values are `[0f, 220f, 320f, 620f]` (band `0` visible height is `220f = 120f inset + 100f usable`, matching bands `1` and `3` at `100f` each, while band `2` has `300f`)
+
+- **Given** `containerHeight` resizes from `600f` to `900f` (`topInset = 0f`) while `selectedIndex = 2`
 - **When** layout recomputes
 - **Then** `sectionHeight` becomes `450f` and `translationY` values immediately update to `[0f, 150f, 300f, 750f]`
 
 **Edge Cases**:
-- `containerHeight <= 0f` returns `sectionHeight = 0f` and `translationY = 0f` without division errors or `NaN`.
-- Band `index == 0` always has `translationY == 0f` regardless of `selectedIndex`, ensuring it always anchors behind the top status bar.
+- `containerHeight <= 0f` or `topInset >= containerHeight` returns `sectionHeight = 0f` and `translationY = 0f` without division errors or `NaN`.
+- Band `index == 0` always has `bandTopY == 0f` regardless of `selectedIndex`, ensuring it always anchors behind the top status bar while preserving equal usable content height with bands `1..3`.
 - Band stacking order (`zIndex` / draw order) ensures higher-index bands overlap the lower half of collapsed bands above them cleanly.
 
 ---

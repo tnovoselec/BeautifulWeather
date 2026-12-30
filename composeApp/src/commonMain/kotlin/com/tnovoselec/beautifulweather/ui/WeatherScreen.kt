@@ -10,8 +10,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -212,42 +216,53 @@ private fun ForecastBandsContainer(
     ) {
         val density = LocalDensity.current
         val containerHeightPx = with(density) { maxHeight.toPx() }
-        val sectionHeightPx = SectionChoreography.sectionHeight(containerHeightPx)
+        val topInsetPx = WindowInsets.systemBars
+            .union(WindowInsets.displayCutout)
+            .getTop(density)
+            .toFloat()
+            .coerceIn(0f, containerHeightPx.coerceAtLeast(0f))
+        val sectionHeightPx = SectionChoreography.sectionHeight(containerHeightPx, topInsetPx)
         val sectionHeightDp = with(density) { sectionHeightPx.toDp() }
 
         val bandOffsets = remember(sections.size) {
             List(sections.size) { index ->
                 Animatable(
-                    SectionChoreography.translationY(
+                    SectionChoreography.bandTopY(
                         index = index,
                         selectedIndex = safeSelectedIndex,
-                        sectionHeightPx = sectionHeightPx,
+                        containerHeightPx = containerHeightPx,
+                        topInsetPx = topInsetPx,
                     ),
                 )
             }
         }
         var lastMeasuredHeightPx by remember { mutableStateOf(containerHeightPx) }
+        var lastMeasuredTopInsetPx by remember { mutableStateOf(topInsetPx) }
 
-        LaunchedEffect(safeSelectedIndex, containerHeightPx) {
+        LaunchedEffect(safeSelectedIndex, containerHeightPx, topInsetPx) {
             if (containerHeightPx <= 0f) return@LaunchedEffect
-            val isResize = containerHeightPx != lastMeasuredHeightPx
+            val isGeometryChange =
+                containerHeightPx != lastMeasuredHeightPx || topInsetPx != lastMeasuredTopInsetPx
             lastMeasuredHeightPx = containerHeightPx
+            lastMeasuredTopInsetPx = topInsetPx
 
-            if (isResize) {
+            if (isGeometryChange) {
                 sections.indices.forEach { index ->
-                    val targetY = SectionChoreography.translationY(
+                    val targetY = SectionChoreography.bandTopY(
                         index = index,
                         selectedIndex = safeSelectedIndex,
-                        sectionHeightPx = sectionHeightPx,
+                        containerHeightPx = containerHeightPx,
+                        topInsetPx = topInsetPx,
                     )
                     bandOffsets[index].snapTo(targetY)
                 }
             } else {
                 sections.indices.forEach { index ->
-                    val targetY = SectionChoreography.translationY(
+                    val targetY = SectionChoreography.bandTopY(
                         index = index,
                         selectedIndex = safeSelectedIndex,
-                        sectionHeightPx = sectionHeightPx,
+                        containerHeightPx = containerHeightPx,
+                        topInsetPx = topInsetPx,
                     )
                     if (bandOffsets[index].value != targetY) {
                         launch {
@@ -290,12 +305,20 @@ private fun ForecastBandsContainer(
             val height = constraints.maxHeight
             val heightFloat = height.toFloat()
 
-            val currentSectionHeight = SectionChoreography.sectionHeight(heightFloat)
+            val geometryMatches =
+                lastMeasuredHeightPx == heightFloat &&
+                    lastMeasuredTopInsetPx == topInsetPx &&
+                    heightFloat > 0f
             val positions = IntArray(measurables.size) { idx ->
-                val rawY = if (lastMeasuredHeightPx == heightFloat && heightFloat > 0f) {
+                val rawY = if (geometryMatches) {
                     bandOffsets[idx].value
                 } else {
-                    SectionChoreography.translationY(idx, safeSelectedIndex, currentSectionHeight)
+                    SectionChoreography.bandTopY(
+                        index = idx,
+                        selectedIndex = safeSelectedIndex,
+                        containerHeightPx = heightFloat,
+                        topInsetPx = topInsetPx,
+                    )
                 }
                 rawY.roundToInt().coerceIn(0, height)
             }

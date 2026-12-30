@@ -17,15 +17,31 @@ object SectionChoreography {
     const val DATA_REVEAL_DURATION_MS: Int = 300
 
     /**
-     * Height of each section band (half of the forecast container).
+     * Usable vertical height of the forecast container below the top system bar / cutout inset.
      */
-    fun sectionHeight(containerHeightPx: Float): Float {
+    fun usableHeight(
+        containerHeightPx: Float,
+        topInsetPx: Float = 0f,
+    ): Float {
         if (!containerHeightPx.isFinite() || containerHeightPx <= 0f) return 0f
-        return containerHeightPx / 2f
+        val safeTopInset = if (topInsetPx.isFinite() && topInsetPx > 0f) topInsetPx else 0f
+        return (containerHeightPx - safeTopInset).coerceAtLeast(0f)
     }
 
     /**
-     * Visible strip height of each collapsed section (one third of a band's height).
+     * Height of each section band's usable content area (half of the usable forecast height).
+     */
+    fun sectionHeight(
+        containerHeightPx: Float,
+        topInsetPx: Float = 0f,
+    ): Float {
+        val usable = usableHeight(containerHeightPx, topInsetPx)
+        if (usable <= 0f) return 0f
+        return usable / 2f
+    }
+
+    /**
+     * Visible strip height of each collapsed section's usable content area (one third of a band's height).
      */
     fun collapsedStripHeight(sectionHeightPx: Float): Float {
         if (!sectionHeightPx.isFinite() || sectionHeightPx <= 0f) return 0f
@@ -33,7 +49,8 @@ object SectionChoreography {
     }
 
     /**
-     * Vertical translation offset in pixels for band [index] when [selectedIndex] is active.
+     * Vertical translation offset in pixels within the usable content coordinate space
+     * for band [index] when [selectedIndex] is active.
      */
     fun translationY(
         index: Int,
@@ -43,6 +60,28 @@ object SectionChoreography {
         if (!sectionHeightPx.isFinite() || sectionHeightPx <= 0f) return 0f
         val steps = if (index <= selectedIndex) index else index + COLLAPSED_SECTIONS - 1
         return steps * collapsedStripHeight(sectionHeightPx)
+    }
+
+    /**
+     * Top Y coordinate in container pixels for band [index] when [selectedIndex] is active,
+     * keeping band `0` anchored full-bleed at `0f` behind the top inset while giving all four
+     * bands identical usable heights both collapsed and expanded.
+     */
+    fun bandTopY(
+        index: Int,
+        selectedIndex: Int,
+        containerHeightPx: Float,
+        topInsetPx: Float = 0f,
+    ): Float {
+        if (index <= 0) return 0f
+        if (!containerHeightPx.isFinite() || containerHeightPx <= 0f) return 0f
+        val safeTopInset = if (topInsetPx.isFinite() && topInsetPx > 0f) {
+            topInsetPx.coerceAtMost(containerHeightPx)
+        } else {
+            0f
+        }
+        val sectionHeightPx = sectionHeight(containerHeightPx, safeTopInset)
+        return safeTopInset + translationY(index, selectedIndex, sectionHeightPx)
     }
 
     /**

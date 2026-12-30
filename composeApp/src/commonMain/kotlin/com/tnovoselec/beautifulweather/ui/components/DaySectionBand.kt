@@ -173,8 +173,8 @@ fun DaySectionBand(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                .height(sectionHeightDp)
                 .windowInsetsPadding(safeInsets.only(bandInsetSides))
+                .height(sectionHeightDp)
                 .padding(16.dp),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

@@ -73,11 +73,49 @@ class SectionChoreographyMathTest {
         assertEquals(listOf(0f, 150f, 300f, 750f), actualOffsets)
     }
 
+    /** Verifies REQ-303 & REQ-306: Non-zero top inset preserves full-bleed band 0 and equal usable heights across all 4 bands. */
+    @Test
+    fun bandTopY_withTopInset_givesAllFourBandsIdenticalUsableHeights() {
+        val scenarios = listOf(
+            720f to 120f,   // Spec example (usable = 600, expanded = 300, collapsed = 100)
+            2158f to 132f,  // Pixel 8 status bar
+            2556f to 186f,  // iPhone Dynamic Island
+        )
+
+        for ((containerHeight, topInset) in scenarios) {
+            val usableHeight = SectionChoreography.usableHeight(containerHeight, topInset)
+            val expectedExpanded = usableHeight / 2f
+            val expectedCollapsed = usableHeight / 6f
+
+            for (selected in 0 until SectionChoreography.SECTION_COUNT) {
+                val tops = (0 until SectionChoreography.SECTION_COUNT).map { idx ->
+                    SectionChoreography.bandTopY(idx, selected, containerHeight, topInset)
+                }
+                // Band 0 always anchors at y = 0 behind the status bar.
+                assertEquals(0f, tops[0], 1e-4f)
+
+                for (idx in 0 until SectionChoreography.SECTION_COUNT) {
+                    val bottom = if (idx < SectionChoreography.SECTION_COUNT - 1) tops[idx + 1] else containerHeight
+                    val visibleHeight = bottom - tops[idx]
+                    val usableBandHeight = if (idx == 0) visibleHeight - topInset else visibleHeight
+                    val expected = if (idx == selected) expectedExpanded else expectedCollapsed
+                    assertEquals(
+                        expected = expected,
+                        actual = usableBandHeight,
+                        absoluteTolerance = 1e-3f,
+                        message = "Usable height mismatch for container=$containerHeight topInset=$topInset selected=$selected band=$idx",
+                    )
+                }
+            }
+        }
+    }
+
     /** Verifies REQ-303 & REQ-306: Band 0 always anchors at y=0 and invalid heights never divide by zero or NaN. */
     @Test
     fun bandZeroInvariant_andZeroOrNegativeHeightGuards() {
         for (selected in 0..3) {
             assertEquals(0f, SectionChoreography.translationY(0, selected, 420f), 1e-4f)
+            assertEquals(0f, SectionChoreography.bandTopY(0, selected, 720f, 120f), 1e-4f)
         }
 
         val invalidHeights = listOf(0f, -100f, Float.NaN, Float.POSITIVE_INFINITY)
@@ -85,7 +123,9 @@ class SectionChoreographyMathTest {
             assertEquals(0f, SectionChoreography.sectionHeight(height))
             assertEquals(0f, SectionChoreography.collapsedStripHeight(height))
             assertEquals(0f, SectionChoreography.translationY(2, 1, height))
+            assertEquals(0f, SectionChoreography.bandTopY(2, 1, height, 100f))
         }
+        assertEquals(0f, SectionChoreography.sectionHeight(100f, topInsetPx = 150f))
     }
 
     /** Verifies REQ-304: Exact legacy choreography timing constants. */
