@@ -185,7 +185,11 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.tnovoselec.beautifulweather"
-            packageVersion = "1.1.2"
+            packageVersion = "1.1.4"
+
+            macOS {
+                iconFile.set(project.file("src/desktopMain/resources/app_icon.icns"))
+            }
         }
     }
 }
