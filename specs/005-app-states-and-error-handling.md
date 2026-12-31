@@ -36,11 +36,11 @@
 
 ### REQ-502: Full-Screen Loader Overlay
 
-**Contract**: While `WeatherUiState.Loading` is active, the screen displays a full-bleed `#B3E5FC` (`LoaderBg`) overlay with a centered `300.dp × 300.dp` animated `#FFFFFF` `WeatherIcon.SUN` icon (preserving legacy `progress_container` + `loader_icon`). When transitioning from `Loading` to `Content`, the loader overlay fades out smoothly (`AnimatedVisibility` / alpha fade with decelerate easing) and pauses its `SUN` animation once hidden.
+**Contract**: While `WeatherUiState.Loading` is active, the screen displays a full-bleed warm dawn-to-dusk vertical gradient (`#E3BB88` → `#D89864` → `#B1695A` → `#644749`, matching the four day bands and app icon) with a centered `300.dp × 300.dp` animated `#FFFFFF` `WeatherIcon.SUN` icon. When transitioning from `Loading` to `Content`, the loader overlay fades out smoothly (`AnimatedVisibility` / alpha fade with decelerate easing) and pauses its `SUN` animation once hidden.
 
 - **Given** `uiState == WeatherUiState.Loading`
 - **When** `WeatherScreen` renders
-- **Then** the loader overlay is visible (test tag `"weather_loader"`), forecast bands are not interactive beneath it, and `SystemStatusBarEffect(useDarkIcons = true)` is applied over `#B3E5FC`
+- **Then** the loader overlay is visible (test tag `"weather_loader"`), forecast bands are not interactive beneath it, and `SystemStatusBarEffect(useDarkIcons = true)` is applied over `LoaderBg` (`#E3BB88`)
 
 - **Given** `uiState` transitions from `Loading` to `Content`
 - **When** the fade-out finishes
