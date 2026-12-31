@@ -37,9 +37,10 @@ enum class WindSpeedUnit(
 }
 
 /**
- * User-configurable display preferences persisted across sessions (REQ-601, REQ-602).
+ * User-configurable display and location preferences persisted across sessions (REQ-601, REQ-602, REQ-702).
  */
 data class WeatherSettings(
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val windSpeedUnit: WindSpeedUnit = WindSpeedUnit.METERS_PER_SECOND,
+    val locationPreference: LocationPreference = LocationPreference.CurrentLocation,
 )

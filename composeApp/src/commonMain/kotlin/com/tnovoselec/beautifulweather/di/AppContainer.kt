@@ -1,10 +1,14 @@
 package com.tnovoselec.beautifulweather.di
 
 import com.tnovoselec.beautifulweather.BuildConfigProvider
+import com.tnovoselec.beautifulweather.data.DemoCitySearchRepository
 import com.tnovoselec.beautifulweather.data.MockForecastRepository
+import com.tnovoselec.beautifulweather.data.RemoteCitySearchRepository
 import com.tnovoselec.beautifulweather.data.RemoteForecastRepository
+import com.tnovoselec.beautifulweather.data.remote.GeocodingApiClient
 import com.tnovoselec.beautifulweather.data.remote.HttpClientFactory
 import com.tnovoselec.beautifulweather.data.remote.WeatherApiClient
+import com.tnovoselec.beautifulweather.domain.CitySearchRepository
 import com.tnovoselec.beautifulweather.domain.ForecastConverter
 import com.tnovoselec.beautifulweather.domain.ForecastRepository
 import com.tnovoselec.beautifulweather.domain.InMemorySettingsRepository
@@ -32,10 +36,18 @@ class AppContainer(
         httpClient = httpClient,
         apiKey = apiKey,
     )
+    val geocodingApiClient: GeocodingApiClient = GeocodingApiClient(
+        httpClient = httpClient,
+        apiKey = apiKey,
+    )
     val remoteRepository: ForecastRepository = RemoteForecastRepository(
         apiClient = weatherApiClient,
         converter = forecastConverter,
     )
+    val remoteCitySearchRepository: CitySearchRepository = RemoteCitySearchRepository(
+        apiClient = geocodingApiClient,
+    )
+    val demoCitySearchRepository: CitySearchRepository = DemoCitySearchRepository()
     val mockRepository: MockForecastRepository = MockForecastRepository()
 
     fun createWeatherViewModel(scope: CoroutineScope): WeatherViewModel =
@@ -46,6 +58,8 @@ class AppContainer(
             apiKey = apiKey,
             scope = scope,
             settingsRepository = settingsRepository,
+            citySearchRepository = remoteCitySearchRepository,
+            demoCitySearchRepository = demoCitySearchRepository,
         )
 
     fun close() {

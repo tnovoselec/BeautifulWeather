@@ -1,5 +1,6 @@
 package com.tnovoselec.beautifulweather.domain
 
+import com.tnovoselec.beautifulweather.domain.model.LocationPreference
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
@@ -15,10 +16,16 @@ object SettingsStorageKeys {
     const val PREFERENCES_NAME: String = "beautiful_weather_settings"
     const val TEMPERATURE_UNIT: String = "temperature_unit"
     const val WIND_SPEED_UNIT: String = "wind_speed_unit"
+    const val LOCATION_MODE: String = "location_mode"
+    const val CUSTOM_CITY_NAME: String = "custom_city_name"
+    const val CUSTOM_CITY_STATE: String = "custom_city_state"
+    const val CUSTOM_CITY_COUNTRY: String = "custom_city_country"
+    const val CUSTOM_CITY_LAT: String = "custom_city_lat"
+    const val CUSTOM_CITY_LON: String = "custom_city_lon"
 }
 
 /**
- * Multiplatform contract for reading and updating user unit preferences (REQ-602).
+ * Multiplatform contract for reading and updating user unit and location preferences (REQ-602, REQ-702).
  */
 interface SettingsRepository {
     val settings: StateFlow<WeatherSettings>
@@ -26,6 +33,8 @@ interface SettingsRepository {
     fun setTemperatureUnit(unit: TemperatureUnit)
 
     fun setWindSpeedUnit(unit: WindSpeedUnit)
+
+    fun setLocationPreference(preference: LocationPreference)
 }
 
 /**
@@ -43,5 +52,9 @@ class InMemorySettingsRepository(
 
     override fun setWindSpeedUnit(unit: WindSpeedUnit) {
         _settings.update { it.copy(windSpeedUnit = unit) }
+    }
+
+    override fun setLocationPreference(preference: LocationPreference) {
+        _settings.update { it.copy(locationPreference = preference) }
     }
 }

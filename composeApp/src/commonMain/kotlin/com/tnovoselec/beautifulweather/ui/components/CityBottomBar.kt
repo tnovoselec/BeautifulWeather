@@ -44,10 +44,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Full-width `#000000` bottom city bar with `#FFFFFF` city name, `20.dp` base padding,
- * horizontal + bottom system-bar insets, optional subtle `"DEMO"` badge, and refresh action.
+ * Full-width `#000000` bottom city bar with tappable `#FFFFFF` city name (opening Location Picker),
+ * `20.dp` base padding, horizontal + bottom system-bar insets, optional subtle `"DEMO"` badge,
+ * Settings action, and refresh action.
  *
- * Satisfies REQ-301, REQ-306, REQ-505, and REQ-506.
+ * Satisfies REQ-301, REQ-306, REQ-505, REQ-506, REQ-604, and REQ-704.
  */
 @Composable
 fun CityBottomBar(
@@ -56,6 +57,8 @@ fun CityBottomBar(
     isDemoMode: Boolean,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit = {},
+    onOpenLocationPicker: () -> Unit = {},
+    isCustomLocation: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -76,16 +79,49 @@ fun CityBottomBar(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = cityName,
-                color = WeatherColors.White,
-                fontSize = 16.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .testTag("city_name_text"),
-            )
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClick = onOpenLocationPicker)
+                    .semantics { contentDescription = "Change location" }
+                    .padding(vertical = 2.dp, horizontal = 2.dp)
+                    .testTag("location_picker_button"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isCustomLocation) {
+                    LocationPinGlyph(
+                        color = WeatherColors.MorningBg,
+                        modifier = Modifier.size(14.dp),
+                    )
+                } else {
+                    CurrentLocationGlyph(
+                        color = WeatherColors.White.copy(alpha = 0.72f),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Text(
+                    text = cityName,
+                    color = WeatherColors.White,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .semantics(mergeDescendants = true) {}
+                        .testTag("city_name_text"),
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                ChevronDownGlyph(
+                    color = WeatherColors.White.copy(alpha = 0.6f),
+                    modifier = Modifier.size(10.dp),
+                )
+            }
 
             if (isDemoMode) {
                 Spacer(modifier = Modifier.width(10.dp))
@@ -232,6 +268,35 @@ private fun RefreshIconGlyph(
             start = Offset(tipX, tipY),
             end = Offset(tipX - arm, tipY),
             strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+private fun ChevronDownGlyph(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val stroke = size.minDimension * 0.16f
+        val leftX = size.width * 0.14f
+        val midX = size.width * 0.50f
+        val rightX = size.width * 0.86f
+        val topY = size.height * 0.30f
+        val bottomY = size.height * 0.72f
+        drawLine(
+            color = color,
+            start = Offset(leftX, topY),
+            end = Offset(midX, bottomY),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = color,
+            start = Offset(midX, bottomY),
+            end = Offset(rightX, topY),
+            strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
     }

@@ -138,3 +138,4 @@ BeautifulWeather follows a Spec-Driven Development workflow where every requirem
 - [004: Animated Weather Icons (Compose `Canvas` Painters)](specs/004-animated-weather-icons.md) (`REQ-401` – `REQ-409`)
 - [005: Application States, Loader Overlay & Error Handling](specs/005-app-states-and-error-handling.md) (`REQ-501` – `REQ-506`)
 - [006: Settings Screen & Measurement Units](specs/006-settings-and-units.md) (`REQ-601` – `REQ-606`)
+- [007: Location Picker & City Search](specs/007-location-picker-and-city-search.md) (`REQ-701` – `REQ-706`)
