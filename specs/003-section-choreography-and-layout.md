@@ -48,7 +48,7 @@
 | `DayBg` | `#D89864` | `DaySection.DAY` band background |
 | `EveningBg` | `#B1695A` | `DaySection.EVENING` band background |
 | `NightBg` | `#644749` | `DaySection.NIGHT` band background |
-| `LoaderBg` | `#B3E5FC` | Full-screen loading overlay background |
+| `LoaderBg` | `#E3BB88` (`MorningBg`) | Top status-bar color of the full-screen warm dawn-to-dusk loading gradient (`#E3BB88` → `#D89864` → `#B1695A` → `#644749`) |
 | `SectionLabel` | `#EED6B7` | Section heading (`MORNING` / `DAY` / `EVENING` / `NIGHT`) |
 | `PrimaryForeground` | `#FFFFFF` | Temperatures, details, city name, animated icon strokes |
 | `CityBarBg` | `#000000` | Bottom city bar background |
@@ -160,7 +160,7 @@
 
 ### REQ-307: Dynamic Status Bar Contrast via WCAG Luminance (`0.18` Threshold)
 
-**Contract**: Status bar icon contrast adapts dynamically from the background color behind the status bar (the first visual section's background in `Content`, or `LoaderBg` `#B3E5FC` in `Loading`) using WCAG relative luminance:
+**Contract**: Status bar icon contrast adapts dynamically from the background color behind the status bar (the first visual section's background in `Content`, or `LoaderBg` `#E3BB88` at the top of the loading gradient in `Loading`) using WCAG relative luminance:
 
 $$L = 0.2126 \cdot R_{\text{lin}} + 0.7152 \cdot G_{\text{lin}} + 0.0722 \cdot B_{\text{lin}}$$
 
@@ -169,7 +169,7 @@ where each sRGB channel $c \in [0, 1]$ linearizes via $c / 12.92$ if $c \le 0.03
 - If `L <= 0.18` -> `useDarkIcons = false` (dark status bar appearance, light/white glyphs)
 
 - **Given** the four section colors and loader background:
-  - `LoaderBg` (`#B3E5FC`, $L \approx 0.727$) -> `useDarkIcons = true`
+  - `LoaderBg` (`#E3BB88`, $L \approx 0.536$) -> `useDarkIcons = true`
   - `MorningBg` (`#E3BB88`, $L \approx 0.536$) -> `useDarkIcons = true`
   - `DayBg` (`#D89864`, $L \approx 0.380$) -> `useDarkIcons = true`
   - `EveningBg` (`#B1695A`, $L \approx 0.202$) -> `useDarkIcons = true`

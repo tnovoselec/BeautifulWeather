@@ -66,7 +66,7 @@ private class WeatherHostViewController(
     private val appContainer: AppContainer,
 ) : UIViewController(nibName = null, bundle = null) {
 
-    // Initial state is Loading over LoaderBg (#B3E5FC, L = 0.727 > 0.18) -> dark status bar icons.
+    // Initial state is Loading over LoaderBg (#E3BB88, L = 0.536 > 0.18) -> dark status bar icons.
     private var useDarkStatusBarIcons: Boolean = true
     private var isCleanedUp: Boolean = false
 

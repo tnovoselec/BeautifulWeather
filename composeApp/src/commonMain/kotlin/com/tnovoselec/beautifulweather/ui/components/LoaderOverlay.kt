@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.tnovoselec.beautifulweather.domain.model.WeatherIcon
@@ -17,7 +18,8 @@ import com.tnovoselec.beautifulweather.ui.icon.WeatherIconCanvas
 import com.tnovoselec.beautifulweather.ui.theme.WeatherColors
 
 /**
- * Full-screen `#B3E5FC` loading overlay featuring the centered `300.dp` animated white sun icon.
+ * Full-screen warm dawn-to-dusk gradient loading overlay matching the four day bands and app icon,
+ * featuring the centered `300.dp` animated white sun icon.
  * Consumes pointer events so forecast bands beneath cannot be tapped while loading.
  *
  * Satisfies REQ-502.
@@ -31,7 +33,7 @@ fun LoaderOverlay(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(WeatherColors.LoaderBg)
+            .background(Brush.verticalGradient(WeatherColors.LoaderGradientStops))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

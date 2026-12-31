@@ -145,7 +145,16 @@ class SectionChoreographyMathTest {
         assertEquals(Color(0xFFD89864), WeatherColors.DayBg)
         assertEquals(Color(0xFFB1695A), WeatherColors.EveningBg)
         assertEquals(Color(0xFF644749), WeatherColors.NightBg)
-        assertEquals(Color(0xFFB3E5FC), WeatherColors.LoaderBg)
+        assertEquals(Color(0xFFE3BB88), WeatherColors.LoaderBg)
+        assertEquals(
+            listOf(
+                WeatherColors.MorningBg,
+                WeatherColors.DayBg,
+                WeatherColors.EveningBg,
+                WeatherColors.NightBg,
+            ),
+            WeatherColors.LoaderGradientStops,
+        )
         assertEquals(Color(0xFFEED6B7), WeatherColors.SectionLabelCream)
         assertEquals(Color(0xFF000000), WeatherColors.CityBarBg)
         assertEquals(Color(0xFFFFFFFF), WeatherColors.White)
@@ -161,7 +170,7 @@ class SectionChoreographyMathTest {
     fun wcagLuminance_andStatusBarContrastThreshold_matchSpec() {
         assertEquals(0.18, STATUS_BAR_LUMINANCE_THRESHOLD, 1e-6)
 
-        assertNear(0.727, calculateRelativeLuminance(WeatherColors.LoaderBg), 0.01)
+        assertNear(0.536, calculateRelativeLuminance(WeatherColors.LoaderBg), 0.01)
         assertNear(0.536, calculateRelativeLuminance(WeatherColors.MorningBg), 0.01)
         assertNear(0.380, calculateRelativeLuminance(WeatherColors.DayBg), 0.01)
         assertNear(0.202, calculateRelativeLuminance(WeatherColors.EveningBg), 0.01)
