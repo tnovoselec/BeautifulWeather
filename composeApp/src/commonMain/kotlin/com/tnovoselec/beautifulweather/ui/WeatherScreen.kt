@@ -30,15 +30,19 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
+import com.tnovoselec.beautifulweather.domain.model.LocationPreference
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
+import com.tnovoselec.beautifulweather.presentation.CitySearchUiState
 import com.tnovoselec.beautifulweather.presentation.WeatherUiState
 import com.tnovoselec.beautifulweather.ui.choreography.SectionChoreography
 import com.tnovoselec.beautifulweather.ui.components.CityBottomBar
 import com.tnovoselec.beautifulweather.ui.components.DaySectionBand
 import com.tnovoselec.beautifulweather.ui.components.ErrorView
 import com.tnovoselec.beautifulweather.ui.components.LoaderOverlay
+import com.tnovoselec.beautifulweather.ui.components.LocationPickerScreen
 import com.tnovoselec.beautifulweather.ui.components.PermissionRequiredView
 import com.tnovoselec.beautifulweather.ui.components.PlatformBackHandler
 import com.tnovoselec.beautifulweather.ui.components.SettingsScreen
@@ -95,17 +99,30 @@ fun WeatherScreen(
     settings: WeatherSettings = WeatherSettings(),
     onTemperatureUnitSelected: (TemperatureUnit) -> Unit = {},
     onWindSpeedUnitSelected: (WindSpeedUnit) -> Unit = {},
+    citySearchState: CitySearchUiState = CitySearchUiState(),
+    onCitySearchQueryChanged: (String) -> Unit = {},
+    onClearCitySearch: () -> Unit = {},
+    onSelectCurrentLocation: () -> Unit = {},
+    onSelectCity: (CitySearchResult) -> Unit = {},
+    onRemoveRecentCity: (CitySearchResult) -> Unit = {},
     animateIcons: Boolean = true,
     topOverlay: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isSettingsOpen by remember { mutableStateOf(false) }
+    var isLocationPickerOpen by remember { mutableStateOf(false) }
+    val isAnyOverlayOpen = isSettingsOpen || isLocationPickerOpen
 
-    PlatformBackHandler(enabled = isSettingsOpen) {
-        isSettingsOpen = false
+    PlatformBackHandler(enabled = isAnyOverlayOpen) {
+        if (isLocationPickerOpen) {
+            isLocationPickerOpen = false
+            onClearCitySearch()
+        } else {
+            isSettingsOpen = false
+        }
     }
 
-    val topBackgroundColor = if (isSettingsOpen) {
+    val topBackgroundColor = if (isAnyOverlayOpen) {
         WeatherColors.NightBg
     } else {
         when (uiState) {
@@ -137,8 +154,15 @@ fun WeatherScreen(
                         settings = settings,
                         onSectionSelected = onSectionSelected,
                         onRefresh = onRefresh,
-                        onOpenUnitsSettings = { isSettingsOpen = true },
-                        animateIcons = animateIcons && !isSettingsOpen,
+                        onOpenUnitsSettings = {
+                            isLocationPickerOpen = false
+                            isSettingsOpen = true
+                        },
+                        onOpenLocationPicker = {
+                            isSettingsOpen = false
+                            isLocationPickerOpen = true
+                        },
+                        animateIcons = animateIcons && !isAnyOverlayOpen,
                     )
                 }
 
@@ -149,7 +173,11 @@ fun WeatherScreen(
                         onRetry = onRetry,
                         onOpenSettings = onOpenSettings,
                         onEnableDemoMode = onEnableDemoMode,
-                        animateIcon = animateIcons,
+                        onChooseCity = {
+                            isSettingsOpen = false
+                            isLocationPickerOpen = true
+                        },
+                        animateIcon = animateIcons && !isAnyOverlayOpen,
                     )
                 }
 
@@ -159,7 +187,7 @@ fun WeatherScreen(
                         canRetry = uiState.canRetry,
                         onRetry = onRetry,
                         onEnableDemoMode = onEnableDemoMode,
-                        animateIcon = animateIcons,
+                        animateIcon = animateIcons && !isAnyOverlayOpen,
                     )
                 }
 
@@ -178,7 +206,7 @@ fun WeatherScreen(
                     ),
                 ),
             ) {
-                LoaderOverlay(animate = animateIcons)
+                LoaderOverlay(animate = animateIcons && !isAnyOverlayOpen)
             }
 
             androidx.compose.animation.AnimatedVisibility(
@@ -201,6 +229,41 @@ fun WeatherScreen(
                     onClose = { isSettingsOpen = false },
                 )
             }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isLocationPickerOpen,
+                enter = fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideInVertically(
+                        animationSpec = tween(durationMillis = 240, easing = LinearOutSlowInEasing),
+                        initialOffsetY = { it / 10 },
+                    ),
+                exit = fadeOut(animationSpec = tween(durationMillis = 180)) +
+                    slideOutVertically(
+                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                        targetOffsetY = { it / 10 },
+                    ),
+            ) {
+                LocationPickerScreen(
+                    locationPreference = settings.locationPreference,
+                    searchState = citySearchState,
+                    onQueryChanged = onCitySearchQueryChanged,
+                    onClearQuery = onClearCitySearch,
+                    onSelectCurrentLocation = {
+                        isLocationPickerOpen = false
+                        onSelectCurrentLocation()
+                    },
+                    onSelectCity = { city ->
+                        isLocationPickerOpen = false
+                        onSelectCity(city)
+                    },
+                    onClose = {
+                        isLocationPickerOpen = false
+                        onClearCitySearch()
+                    },
+                    recentCities = settings.recentCities,
+                    onRemoveRecentCity = onRemoveRecentCity,
+                )
+            }
         }
     }
 }
@@ -212,6 +275,7 @@ private fun ForecastContentScreen(
     onSectionSelected: (Int) -> Unit,
     onRefresh: () -> Unit,
     onOpenUnitsSettings: () -> Unit,
+    onOpenLocationPicker: () -> Unit,
     animateIcons: Boolean,
 ) {
     Column(
@@ -235,6 +299,8 @@ private fun ForecastContentScreen(
             isDemoMode = content.isDemoMode,
             onRefresh = onRefresh,
             onOpenSettings = onOpenUnitsSettings,
+            onOpenLocationPicker = onOpenLocationPicker,
+            isCustomLocation = settings.locationPreference is LocationPreference.CustomCity,
         )
     }
 }

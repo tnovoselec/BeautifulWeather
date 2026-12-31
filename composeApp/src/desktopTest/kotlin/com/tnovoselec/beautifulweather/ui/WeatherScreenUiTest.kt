@@ -12,14 +12,20 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.tnovoselec.beautifulweather.data.MockForecastRepository
 import com.tnovoselec.beautifulweather.domain.FormatUtils
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
+import com.tnovoselec.beautifulweather.domain.model.Coordinates
+import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.RecentCitiesLru
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherIcon
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
+import com.tnovoselec.beautifulweather.presentation.CitySearchUiState
 import com.tnovoselec.beautifulweather.presentation.WeatherUiState
 import com.tnovoselec.beautifulweather.ui.icon.WeatherIconCanvas
 import com.tnovoselec.beautifulweather.ui.theme.WeatherTheme
@@ -366,5 +372,173 @@ class WeatherScreenUiTest {
         assertEquals(1, state.selectedIndex)
         onNodeWithTag("day_section_temp_1", useUnmergedTree = true).assertTextEquals("75° F")
         onNodeWithTag("day_section_wind_1", useUnmergedTree = true).assertTextEquals("Wind: 12 mph")
+    }
+
+    /** Verifies REQ-704, REQ-705, REQ-706: Tapping city name opens Location Picker, searches cities, selects a city, and switches back to Current Location. */
+    @Test
+    fun locationPickerFlow_opensFromCityBar_searchesSelectsCityAndSwitchesBackToCurrentLocation() = runComposeUiTest {
+        val parisResult = CitySearchResult(
+            name = "Paris",
+            state = "Ile-de-France",
+            country = "FR",
+            coordinates = Coordinates(48.8566, 2.3522),
+        )
+        var state by mutableStateOf(
+            WeatherUiState.Content(
+                dayData = demoDayData,
+                selectedIndex = 0,
+                isDemoMode = false,
+            ),
+        )
+        var settings by mutableStateOf(WeatherSettings())
+        var searchState by mutableStateOf(CitySearchUiState())
+        var currentLocationSelections = 0
+
+        setContent {
+            WeatherTheme {
+                WeatherScreen(
+                    uiState = state,
+                    onSectionSelected = {},
+                    onRefresh = {},
+                    onRetry = {},
+                    onRequestPermission = {},
+                    onEnableDemoMode = {},
+                    settings = settings,
+                    citySearchState = searchState,
+                    onCitySearchQueryChanged = { query ->
+                        searchState = if (query.trim().equals("Paris", ignoreCase = true)) {
+                            CitySearchUiState(
+                                query = query,
+                                results = listOf(parisResult),
+                                hasSearched = true,
+                            )
+                        } else {
+                            CitySearchUiState(query = query)
+                        }
+                    },
+                    onClearCitySearch = { searchState = CitySearchUiState() },
+                    onSelectCurrentLocation = {
+                        currentLocationSelections += 1
+                        settings = settings.copy(locationPreference = LocationPreference.CurrentLocation)
+                        state = state.copy(dayData = demoDayData)
+                    },
+                    onSelectCity = { city ->
+                        settings = settings.copy(
+                            locationPreference = LocationPreference.CustomCity(
+                                name = city.name,
+                                state = city.state,
+                                country = city.country,
+                                coordinates = city.coordinates,
+                            ),
+                        )
+                        state = state.copy(
+                            dayData = demoDayData.copy(
+                                city = demoDayData.city.copy(name = city.name, country = city.country),
+                            ),
+                        )
+                        searchState = CitySearchUiState()
+                    },
+                    animateIcons = false,
+                )
+            }
+        }
+
+        // Open Location Picker by tapping the city name in the bottom bar.
+        onNodeWithTag("location_picker_button").assertIsDisplayed().performClick()
+        waitForIdle()
+        onNodeWithTag("location_picker_screen").assertIsDisplayed()
+        onNodeWithTag("location_current_active_badge", useUnmergedTree = true).assertIsDisplayed()
+
+        // Search for Paris and select the result.
+        onNodeWithTag("location_search_input").performTextInput("Paris")
+        waitForIdle()
+        onNodeWithTag("city_result_0").assertIsDisplayed().performClick()
+        waitForIdle()
+
+        // Overlay dismisses and bottom bar shows Paris.
+        onNodeWithTag("location_picker_screen").assertDoesNotExist()
+        onNodeWithTag("city_name_text").assertTextEquals("Paris")
+
+        // Re-open Location Picker, verify custom city card is active, and switch back to Current Location.
+        onNodeWithTag("location_picker_button").performClick()
+        waitForIdle()
+        onNodeWithTag("location_active_city_card").assertIsDisplayed()
+        onNodeWithTag("location_current_button").performClick()
+        waitForIdle()
+
+        onNodeWithTag("location_picker_screen").assertDoesNotExist()
+        assertEquals(1, currentLocationSelections)
+        onNodeWithTag("city_name_text").assertTextEquals("Zagreb")
+    }
+
+    /** Verifies REQ-707: Location Picker displays saved recent cities, promotes on re-select, and supports removing an item. */
+    @Test
+    fun locationPicker_showsRecentCitiesAllowsReselectAndRemoval() = runComposeUiTest {
+        val tokyo = CitySearchResult("Tokyo", null, "JP", Coordinates(35.6762, 139.6503))
+        val paris = CitySearchResult("Paris", "Ile-de-France", "FR", Coordinates(48.8566, 2.3522))
+        var state by mutableStateOf(
+            WeatherUiState.Content(dayData = demoDayData, selectedIndex = 0),
+        )
+        var settings by mutableStateOf(
+            WeatherSettings(recentCities = listOf(tokyo, paris)),
+        )
+
+        setContent {
+            WeatherTheme {
+                WeatherScreen(
+                    uiState = state,
+                    onSectionSelected = {},
+                    onRefresh = {},
+                    onRetry = {},
+                    onRequestPermission = {},
+                    onEnableDemoMode = {},
+                    settings = settings,
+                    onSelectCity = { city ->
+                        settings = settings.copy(
+                            locationPreference = LocationPreference.CustomCity(
+                                name = city.name,
+                                state = city.state,
+                                country = city.country,
+                                coordinates = city.coordinates,
+                            ),
+                            recentCities = RecentCitiesLru.record(settings.recentCities, city),
+                        )
+                        state = state.copy(
+                            dayData = demoDayData.copy(
+                                city = demoDayData.city.copy(name = city.name, country = city.country),
+                            ),
+                        )
+                    },
+                    onRemoveRecentCity = { city ->
+                        settings = settings.copy(
+                            recentCities = RecentCitiesLru.remove(settings.recentCities, city),
+                        )
+                    },
+                    animateIcons = false,
+                )
+            }
+        }
+
+        // Open Location Picker and confirm Recent Cities card shows Tokyo (0) and Paris (1).
+        onNodeWithTag("location_picker_button").performClick()
+        waitForIdle()
+        onNodeWithTag("recent_cities_card").assertIsDisplayed()
+        onNodeWithTag("recent_city_0").assertIsDisplayed()
+        onNodeWithTag("recent_city_1").assertIsDisplayed()
+
+        // Tap Paris (index 1) -> closes picker, updates city bar to Paris, and promotes Paris to index 0.
+        onNodeWithTag("recent_city_1").performClick()
+        waitForIdle()
+        onNodeWithTag("location_picker_screen").assertDoesNotExist()
+        onNodeWithTag("city_name_text").assertTextEquals("Paris")
+        assertEquals(listOf("Paris", "Tokyo"), settings.recentCities.map { it.name })
+
+        // Re-open Location Picker and remove Tokyo (now index 1).
+        onNodeWithTag("location_picker_button").performClick()
+        waitForIdle()
+        onNodeWithTag("recent_city_remove_1").performClick()
+        waitForIdle()
+        assertEquals(listOf("Paris"), settings.recentCities.map { it.name })
+        onNodeWithTag("recent_city_1").assertDoesNotExist()
     }
 }
