@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.tnovoselec.beautifulweather.domain.SettingsRepository
 import com.tnovoselec.beautifulweather.domain.SettingsStorageKeys
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
 import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.RecentCitiesLru
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
@@ -70,6 +72,22 @@ class AndroidSettingsRepository(
         _settings.update { it.copy(locationPreference = preference) }
     }
 
+    override fun recordRecentCity(city: CitySearchResult) {
+        val updated = RecentCitiesLru.record(_settings.value.recentCities, city)
+        sharedPreferences.edit()
+            .putString(SettingsStorageKeys.RECENT_CITIES, RecentCitiesLru.encode(updated))
+            .apply()
+        _settings.update { it.copy(recentCities = updated) }
+    }
+
+    override fun removeRecentCity(city: CitySearchResult) {
+        val updated = RecentCitiesLru.remove(_settings.value.recentCities, city)
+        sharedPreferences.edit()
+            .putString(SettingsStorageKeys.RECENT_CITIES, RecentCitiesLru.encode(updated))
+            .apply()
+        _settings.update { it.copy(recentCities = updated) }
+    }
+
     private fun loadSettings(): WeatherSettings = WeatherSettings(
         temperatureUnit = TemperatureUnit.fromStorageKey(
             sharedPreferences.getString(SettingsStorageKeys.TEMPERATURE_UNIT, null),
@@ -84,6 +102,9 @@ class AndroidSettingsRepository(
             country = sharedPreferences.getString(SettingsStorageKeys.CUSTOM_CITY_COUNTRY, null),
             latitudeRaw = sharedPreferences.getString(SettingsStorageKeys.CUSTOM_CITY_LAT, null),
             longitudeRaw = sharedPreferences.getString(SettingsStorageKeys.CUSTOM_CITY_LON, null),
+        ),
+        recentCities = RecentCitiesLru.decode(
+            sharedPreferences.getString(SettingsStorageKeys.RECENT_CITIES, null),
         ),
     )
 }

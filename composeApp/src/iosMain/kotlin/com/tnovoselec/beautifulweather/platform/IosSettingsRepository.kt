@@ -2,7 +2,9 @@ package com.tnovoselec.beautifulweather.platform
 
 import com.tnovoselec.beautifulweather.domain.SettingsRepository
 import com.tnovoselec.beautifulweather.domain.SettingsStorageKeys
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
 import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.RecentCitiesLru
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
@@ -60,6 +62,18 @@ class IosSettingsRepository(
         _settings.update { it.copy(locationPreference = preference) }
     }
 
+    override fun recordRecentCity(city: CitySearchResult) {
+        val updated = RecentCitiesLru.record(_settings.value.recentCities, city)
+        userDefaults.setObject(RecentCitiesLru.encode(updated), forKey = SettingsStorageKeys.RECENT_CITIES)
+        _settings.update { it.copy(recentCities = updated) }
+    }
+
+    override fun removeRecentCity(city: CitySearchResult) {
+        val updated = RecentCitiesLru.remove(_settings.value.recentCities, city)
+        userDefaults.setObject(RecentCitiesLru.encode(updated), forKey = SettingsStorageKeys.RECENT_CITIES)
+        _settings.update { it.copy(recentCities = updated) }
+    }
+
     private fun loadSettings(): WeatherSettings = WeatherSettings(
         temperatureUnit = TemperatureUnit.fromStorageKey(
             userDefaults.stringForKey(SettingsStorageKeys.TEMPERATURE_UNIT),
@@ -74,6 +88,9 @@ class IosSettingsRepository(
             country = userDefaults.stringForKey(SettingsStorageKeys.CUSTOM_CITY_COUNTRY),
             latitudeRaw = userDefaults.stringForKey(SettingsStorageKeys.CUSTOM_CITY_LAT),
             longitudeRaw = userDefaults.stringForKey(SettingsStorageKeys.CUSTOM_CITY_LON),
+        ),
+        recentCities = RecentCitiesLru.decode(
+            userDefaults.stringForKey(SettingsStorageKeys.RECENT_CITIES),
         ),
     )
 }

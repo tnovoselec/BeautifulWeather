@@ -104,6 +104,7 @@ fun WeatherScreen(
     onClearCitySearch: () -> Unit = {},
     onSelectCurrentLocation: () -> Unit = {},
     onSelectCity: (CitySearchResult) -> Unit = {},
+    onRemoveRecentCity: (CitySearchResult) -> Unit = {},
     animateIcons: Boolean = true,
     topOverlay: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -259,6 +260,8 @@ fun WeatherScreen(
                         isLocationPickerOpen = false
                         onClearCitySearch()
                     },
+                    recentCities = settings.recentCities,
+                    onRemoveRecentCity = onRemoveRecentCity,
                 )
             }
         }

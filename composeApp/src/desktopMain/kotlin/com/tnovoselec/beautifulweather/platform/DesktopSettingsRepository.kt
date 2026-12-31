@@ -2,7 +2,9 @@ package com.tnovoselec.beautifulweather.platform
 
 import com.tnovoselec.beautifulweather.domain.SettingsRepository
 import com.tnovoselec.beautifulweather.domain.SettingsStorageKeys
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
 import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.RecentCitiesLru
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
@@ -57,6 +59,20 @@ class DesktopSettingsRepository(
         _settings.update { it.copy(locationPreference = preference) }
     }
 
+    override fun recordRecentCity(city: CitySearchResult) {
+        val updated = RecentCitiesLru.record(_settings.value.recentCities, city)
+        preferences.put(SettingsStorageKeys.RECENT_CITIES, RecentCitiesLru.encode(updated))
+        runCatching { preferences.flush() }
+        _settings.update { it.copy(recentCities = updated) }
+    }
+
+    override fun removeRecentCity(city: CitySearchResult) {
+        val updated = RecentCitiesLru.remove(_settings.value.recentCities, city)
+        preferences.put(SettingsStorageKeys.RECENT_CITIES, RecentCitiesLru.encode(updated))
+        runCatching { preferences.flush() }
+        _settings.update { it.copy(recentCities = updated) }
+    }
+
     private fun loadSettings(): WeatherSettings = WeatherSettings(
         temperatureUnit = TemperatureUnit.fromStorageKey(
             preferences.get(SettingsStorageKeys.TEMPERATURE_UNIT, null),
@@ -71,6 +87,9 @@ class DesktopSettingsRepository(
             country = preferences.get(SettingsStorageKeys.CUSTOM_CITY_COUNTRY, null),
             latitudeRaw = preferences.get(SettingsStorageKeys.CUSTOM_CITY_LAT, null),
             longitudeRaw = preferences.get(SettingsStorageKeys.CUSTOM_CITY_LON, null),
+        ),
+        recentCities = RecentCitiesLru.decode(
+            preferences.get(SettingsStorageKeys.RECENT_CITIES, null),
         ),
     )
 

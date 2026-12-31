@@ -43,6 +43,7 @@ fun BeautifulWeatherApp(
             onClearCitySearch = viewModel::clearCitySearch,
             onSelectCurrentLocation = viewModel::selectCurrentLocation,
             onSelectCity = viewModel::selectCity,
+            onRemoveRecentCity = viewModel::removeRecentCity,
             topOverlay = topOverlay,
         )
     }

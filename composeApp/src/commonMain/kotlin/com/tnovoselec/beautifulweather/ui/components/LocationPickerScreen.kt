@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
 import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.RecentCitiesLru
 import com.tnovoselec.beautifulweather.presentation.CitySearchUiState
 import com.tnovoselec.beautifulweather.ui.theme.WeatherColors
 
@@ -80,6 +81,8 @@ fun LocationPickerScreen(
     onSelectCurrentLocation: () -> Unit,
     onSelectCity: (CitySearchResult) -> Unit,
     onClose: () -> Unit,
+    recentCities: List<CitySearchResult> = emptyList(),
+    onRemoveRecentCity: (CitySearchResult) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val safeInsets = WindowInsets.systemBars
@@ -425,6 +428,58 @@ fun LocationPickerScreen(
                     }
                 }
             }
+
+            if (searchState.query.isBlank() && recentCities.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(LocationCardBg)
+                        .border(1.dp, LocationCardBorder, RoundedCornerShape(16.dp))
+                        .padding(16.dp)
+                        .testTag("recent_cities_card"),
+                ) {
+                    Text(
+                        text = "RECENT CITIES",
+                        color = WeatherColors.SectionLabelCream,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.2.sp,
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val activeCustomKey = activeCustomCity?.let {
+                        RecentCitiesLru.identityKey(
+                            CitySearchResult(
+                                name = it.name,
+                                state = it.state,
+                                country = it.country,
+                                coordinates = it.coordinates,
+                            ),
+                        )
+                    }
+
+                    recentCities.forEachIndexed { index, city ->
+                        if (index > 0) {
+                            HorizontalDivider(
+                                color = Color.White.copy(alpha = 0.08f),
+                                thickness = 1.dp,
+                            )
+                        }
+                        RecentCityRow(
+                            city = city,
+                            index = index,
+                            isActive = activeCustomKey != null &&
+                                activeCustomKey == RecentCitiesLru.identityKey(city),
+                            onSelect = { onSelectCity(city) },
+                            onRemove = { onRemoveRecentCity(city) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -624,6 +679,113 @@ private fun SearchMagnifierGlyph(
             color = color,
             start = Offset(center.x + radius * 0.72f, center.y + radius * 0.72f),
             end = Offset(size.width * 0.88f, size.height * 0.88f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+private fun RecentCityRow(
+    city: CitySearchResult,
+    index: Int,
+    isActive: Boolean,
+    onSelect: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button, onClick = onSelect)
+                .testTag("recent_city_$index")
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HistoryClockGlyph(
+                color = if (isActive) {
+                    WeatherColors.MorningBg
+                } else {
+                    WeatherColors.SectionLabelCream.copy(alpha = 0.78f)
+                },
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = city.name,
+                    color = WeatherColors.White,
+                    fontSize = 15.sp,
+                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (city.subtitle.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = city.subtitle,
+                        color = WeatherColors.White.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onRemove)
+                .semantics { contentDescription = "Remove ${city.name} from recent cities" }
+                .testTag("recent_city_remove_$index"),
+            contentAlignment = Alignment.Center,
+        ) {
+            LocationCloseGlyph(
+                color = WeatherColors.White.copy(alpha = 0.55f),
+                modifier = Modifier.size(12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryClockGlyph(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val stroke = size.minDimension * 0.11f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * 0.40f
+        drawCircle(
+            color = color,
+            radius = radius,
+            center = center,
+            style = Stroke(width = stroke),
+        )
+        // Clock hands (12 o'clock & ~4 o'clock)
+        drawLine(
+            color = color,
+            start = center,
+            end = Offset(center.x, center.y - radius * 0.56f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = color,
+            start = center,
+            end = Offset(center.x + radius * 0.42f, center.y + radius * 0.24f),
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )

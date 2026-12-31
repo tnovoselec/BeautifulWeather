@@ -13,6 +13,7 @@ import com.tnovoselec.beautifulweather.domain.model.DayData
 import com.tnovoselec.beautifulweather.domain.model.DaySection
 import com.tnovoselec.beautifulweather.domain.model.DaySectionData
 import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.RecentCitiesLru
 import com.tnovoselec.beautifulweather.domain.model.WeatherIcon
 import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -257,5 +258,84 @@ class LocationPickerViewModelTest {
         // Clear resets state completely.
         viewModel.clearCitySearch()
         assertEquals(CitySearchUiState(), viewModel.citySearchState.value)
+    }
+
+    /** Verifies REQ-707: pure LRU promotion, eviction past 5, removal, and corrupt JSON recovery. */
+    @Test
+    fun recentCitiesLru_promotesDuplicatesEvictsSixthAndHandlesCorruptStorage() {
+        val cities = listOf("Zagreb", "Paris", "London", "Tokyo", "Sydney", "Rome").mapIndexed { i, name ->
+            CitySearchResult(
+                name = name,
+                country = "C$i",
+                coordinates = Coordinates(10.0 + i, 20.0 + i),
+            )
+        }
+
+        var lru = emptyList<CitySearchResult>()
+        // Add first 5: Zagreb, Paris, London, Tokyo, Sydney -> [Sydney, Tokyo, London, Paris, Zagreb]
+        for (i in 0..4) {
+            lru = RecentCitiesLru.record(lru, cities[i])
+        }
+        assertEquals(listOf("Sydney", "Tokyo", "London", "Paris", "Zagreb"), lru.map { it.name })
+
+        // Re-selecting London promotes it to index 0 without growing beyond 5.
+        lru = RecentCitiesLru.record(lru, cities[2].copy(name = "london"))
+        assertEquals(listOf("london", "Sydney", "Tokyo", "Paris", "Zagreb"), lru.map { it.name })
+
+        // Adding 6th city (Rome) evicts the least recently used entry (Zagreb).
+        lru = RecentCitiesLru.record(lru, cities[5])
+        assertEquals(5, lru.size)
+        assertEquals(listOf("Rome", "london", "Sydney", "Tokyo", "Paris"), lru.map { it.name })
+
+        // Encode/decode roundtrip preserves exact order and removes cleanly.
+        val decoded = RecentCitiesLru.decode(RecentCitiesLru.encode(lru))
+        assertEquals(lru, decoded)
+
+        val afterRemove = RecentCitiesLru.remove(decoded, cities[3]) // Remove Tokyo
+        assertEquals(listOf("Rome", "london", "Sydney", "Paris"), afterRemove.map { it.name })
+
+        // Corrupt JSON or empty string recovers safely.
+        assertTrue(RecentCitiesLru.decode(null).isEmpty())
+        assertTrue(RecentCitiesLru.decode("{not-valid-json").isEmpty())
+    }
+
+    /** Verifies REQ-707: ViewModel records selected cities in LRU order, preserves them on CurrentLocation, and supports removal. */
+    @Test
+    fun selectCity_updatesRecentCitiesLruAndPreservesOnCurrentLocation() = runTest {
+        val settingsRepo = InMemorySettingsRepository()
+        val viewModel = WeatherViewModel(
+            locationProvider = object : LocationProvider {
+                override suspend fun getCurrentLocation(): LocationResult = LocationResult.Success(gpsCoords)
+            },
+            remoteRepository = object : ForecastRepository {
+                override suspend fun getForecast(coordinates: Coordinates): DayData = sampleDayData("Zagreb")
+            },
+            mockRepository = MockForecastRepository(),
+            apiKey = "live-key",
+            scope = this,
+            settingsRepository = settingsRepo,
+        )
+
+        val paris = CitySearchResult("Paris", "Ile-de-France", "FR", parisCoords)
+        val tokyo = CitySearchResult("Tokyo", null, "JP", tokyoCoords)
+
+        viewModel.selectCity(paris)
+        viewModel.selectCity(tokyo)
+        advanceUntilIdle()
+        assertEquals(listOf("Tokyo", "Paris"), viewModel.settings.value.recentCities.map { it.name })
+
+        // Re-selecting Paris promotes it ahead of Tokyo.
+        viewModel.selectCity(paris)
+        advanceUntilIdle()
+        assertEquals(listOf("Paris", "Tokyo"), viewModel.settings.value.recentCities.map { it.name })
+
+        // Switching to Current Location preserves recent cities.
+        viewModel.selectCurrentLocation()
+        advanceUntilIdle()
+        assertEquals(listOf("Paris", "Tokyo"), viewModel.settings.value.recentCities.map { it.name })
+
+        // Removing Paris leaves Tokyo.
+        viewModel.removeRecentCity(paris)
+        assertEquals(listOf("Tokyo"), viewModel.settings.value.recentCities.map { it.name })
     }
 }

@@ -1,5 +1,6 @@
 package com.tnovoselec.beautifulweather.platform
 
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
 import com.tnovoselec.beautifulweather.domain.model.Coordinates
 import com.tnovoselec.beautifulweather.domain.model.LocationPreference
 import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
@@ -64,6 +65,41 @@ class DesktopSettingsRepositoryTest {
             assertEquals(
                 LocationPreference.CurrentLocation,
                 reloadedCurrent.settings.value.locationPreference,
+            )
+        } finally {
+            runCatching {
+                prefs.removeNode()
+                prefs.flush()
+            }
+        }
+    }
+
+    @Test
+    fun desktopSettingsRepository_persistsRecentCitiesLruAcrossInstances() {
+        val nodePath = "com/tnovoselec/beautifulweather/test/${UUID.randomUUID()}"
+        val prefs = Preferences.userRoot().node(nodePath)
+        try {
+            val cities = listOf("Zagreb", "Paris", "London", "Tokyo", "Sydney", "Rome").mapIndexed { i, name ->
+                CitySearchResult(
+                    name = name,
+                    country = "C$i",
+                    coordinates = Coordinates(10.0 + i, 20.0 + i),
+                )
+            }
+            val first = DesktopSettingsRepository(preferences = prefs)
+            cities.forEach { first.recordRecentCity(it) }
+
+            val reloaded = DesktopSettingsRepository(preferences = prefs)
+            assertEquals(
+                listOf("Rome", "Sydney", "Tokyo", "London", "Paris"),
+                reloaded.settings.value.recentCities.map { it.name },
+            )
+
+            reloaded.removeRecentCity(cities[3]) // Remove Tokyo
+            val afterRemoval = DesktopSettingsRepository(preferences = prefs)
+            assertEquals(
+                listOf("Rome", "Sydney", "London", "Paris"),
+                afterRemoval.settings.value.recentCities.map { it.name },
             )
         } finally {
             runCatching {

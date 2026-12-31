@@ -123,6 +123,7 @@ class WeatherViewModel(
     }
 
     fun selectCity(city: CitySearchResult) {
+        settingsRepository.recordRecentCity(city)
         settingsRepository.setLocationPreference(
             LocationPreference.CustomCity(
                 name = city.name,
@@ -136,6 +137,10 @@ class WeatherViewModel(
         isDemoModeActive = !isApiKeyConfigured
         clearCitySearch()
         loadForecast()
+    }
+
+    fun removeRecentCity(city: CitySearchResult) {
+        settingsRepository.removeRecentCity(city)
     }
 
     fun loadForecast() {

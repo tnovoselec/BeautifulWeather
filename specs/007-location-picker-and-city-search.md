@@ -94,3 +94,24 @@
 ### REQ-706: Dismiss & System Back Behavior
 
 **Contract**: Selecting Current Location, selecting a city result, tapping Close (`"location_close_button"`), or pressing Android system Back while `LocationPickerScreen` is open dismisses the overlay and clears transient search input without exiting the app.
+
+---
+
+### REQ-707: LRU Recent Cities Cache (Max 5)
+
+**Contract**: The application maintains a persisted Least Recently Used (LRU) list of up to **5** recently selected cities inside `WeatherSettings.recentCities`:
+- Selecting any city (from live search results or from the recent cities list) records it at **index 0** (most recently used), removing any prior duplicate matching `(name, state, country)` case-insensitively, and truncates the list to at most `5` entries (evicting the least recently used entry at the tail).
+- Re-selecting an existing recent city promotes it to index `0` without increasing the list size.
+- Switching back to `CurrentLocation` preserves the saved recent cities list.
+- Users can remove an individual recent city via its remove action without affecting the other entries.
+- Persisted across app restarts on all targets (`SharedPreferences` on Android, `NSUserDefaults` on iOS, `java.util.prefs.Preferences` on Desktop) via safe JSON encoding with fallback to `emptyList()` on corrupt/invalid data.
+- `LocationPickerScreen` displays a **"RECENT CITIES"** card (`testTag = "recent_cities_card"`) with rows (`testTag = "recent_city_0"`..`"recent_city_4"`) and remove buttons (`testTag = "recent_city_remove_0"`..`"recent_city_remove_4"`) whenever the search input is blank and at least one recent city is saved.
+
+- **Given** 5 cities (`A, B, C, D, E`) were selected in order (so LRU order is `[E, D, C, B, A]`)
+- **When** city `F` is selected
+- **Then** the list becomes `[F, E, D, C, B]` and `A` (least recently used) is evicted
+
+- **Given** LRU order is `[E, D, C, B, A]`
+- **When** city `C` is re-selected
+- **Then** the list becomes `[C, E, D, B, A]` with size still `5`
+
