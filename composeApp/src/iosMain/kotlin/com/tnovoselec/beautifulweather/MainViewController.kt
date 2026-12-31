@@ -3,6 +3,7 @@ package com.tnovoselec.beautifulweather
 import androidx.compose.ui.window.ComposeUIViewController
 import com.tnovoselec.beautifulweather.di.AppContainer
 import com.tnovoselec.beautifulweather.platform.IosLocationProvider
+import com.tnovoselec.beautifulweather.platform.IosSettingsRepository
 import com.tnovoselec.beautifulweather.ui.BeautifulWeatherApp
 import com.tnovoselec.beautifulweather.ui.theme.IosStatusBarBridge
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +29,10 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 fun MainViewController(): UIViewController {
     val locationProvider = IosLocationProvider()
-    val appContainer = AppContainer(locationProvider = locationProvider)
+    val appContainer = AppContainer(
+        locationProvider = locationProvider,
+        settingsRepository = IosSettingsRepository(),
+    )
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val viewModel = appContainer.createWeatherViewModel(scope = appScope)
 

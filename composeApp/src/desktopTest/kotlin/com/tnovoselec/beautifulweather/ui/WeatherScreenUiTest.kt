@@ -16,7 +16,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.tnovoselec.beautifulweather.data.MockForecastRepository
 import com.tnovoselec.beautifulweather.domain.FormatUtils
+import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
 import com.tnovoselec.beautifulweather.domain.model.WeatherIcon
+import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
+import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
 import com.tnovoselec.beautifulweather.presentation.WeatherUiState
 import com.tnovoselec.beautifulweather.ui.icon.WeatherIconCanvas
 import com.tnovoselec.beautifulweather.ui.theme.WeatherTheme
@@ -305,5 +308,63 @@ class WeatherScreenUiTest {
             mainClock.advanceTimeBy(160L)
             onNodeWithTag("icon_canvas_under_test").assertIsDisplayed()
         }
+    }
+
+    /** Verifies REQ-604, REQ-605, REQ-606: Opening Settings, changing °C->°F and m/s->mph updates previews and forecast bands immediately while preserving selection. */
+    @Test
+    fun settingsFlow_opensSwitchesUnitsUpdatesForecastImmediately_andPreservesSelection() = runComposeUiTest {
+        var state by mutableStateOf(
+            WeatherUiState.Content(
+                dayData = demoDayData,
+                selectedIndex = 1,
+                isDemoMode = true,
+            ),
+        )
+        var settings by mutableStateOf(WeatherSettings())
+
+        setContent {
+            WeatherTheme {
+                WeatherScreen(
+                    uiState = state,
+                    onSectionSelected = { idx -> state = state.copy(selectedIndex = idx) },
+                    onRefresh = {},
+                    onRetry = {},
+                    onRequestPermission = {},
+                    onEnableDemoMode = {},
+                    settings = settings,
+                    onTemperatureUnitSelected = { settings = settings.copy(temperatureUnit = it) },
+                    onWindSpeedUnitSelected = { settings = settings.copy(windSpeedUnit = it) },
+                    animateIcons = false,
+                )
+            }
+        }
+
+        // Band 1 (DAY: 24.0°C, 5.5 m/s) starts in Celsius & m/s.
+        onNodeWithTag("day_section_temp_1", useUnmergedTree = true).assertTextEquals("24° C")
+        onNodeWithTag("day_section_wind_1", useUnmergedTree = true).assertTextEquals("Wind: 6 m/s")
+
+        // Open Settings from the bottom city bar.
+        onNodeWithTag("settings_button").assertIsDisplayed().performClick()
+        waitForIdle()
+        onNodeWithTag("settings_screen").assertIsDisplayed()
+        onNodeWithTag("settings_temp_preview").assertTextEquals("20° C")
+        onNodeWithTag("settings_wind_preview").assertTextEquals("Wind: 5 m/s")
+
+        // Switch to Fahrenheit and mph.
+        onNodeWithTag("unit_temp_fahrenheit").performClick()
+        onNodeWithTag("unit_wind_mph").performClick()
+        waitForIdle()
+
+        onNodeWithTag("settings_temp_preview").assertTextEquals("68° F")
+        onNodeWithTag("settings_wind_preview").assertTextEquals("Wind: 11 mph")
+
+        // Close Settings and confirm band 1 remains selected and displays converted units.
+        onNodeWithTag("settings_close_button").performClick()
+        waitForIdle()
+
+        onNodeWithTag("settings_screen").assertDoesNotExist()
+        assertEquals(1, state.selectedIndex)
+        onNodeWithTag("day_section_temp_1", useUnmergedTree = true).assertTextEquals("75° F")
+        onNodeWithTag("day_section_wind_1", useUnmergedTree = true).assertTextEquals("Wind: 12 mph")
     }
 }

@@ -1,10 +1,12 @@
 package com.tnovoselec.beautifulweather.domain
 
+import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
+import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Verifies REQ-107, REQ-108, and legacy defect regression D8.
+ * Verifies REQ-107, REQ-108, REQ-601, and legacy defect regression D8.
  */
 class FormatUtilsTest {
 
@@ -57,5 +59,25 @@ class FormatUtilsTest {
         assertEquals("0° C", FormatUtils.formatTemperature(Double.NEGATIVE_INFINITY))
         assertEquals("Wind: 0 m/s", FormatUtils.formatWind(Double.NaN))
         assertEquals("Humidity: 0%", FormatUtils.formatHumidity(Double.POSITIVE_INFINITY))
+    }
+
+    /** Verifies REQ-601: Celsius-to-Fahrenheit conversion, rounding, and negative-zero guard. */
+    @Test
+    fun formatTemperature_fahrenheitConversionsAndEdgeCases() {
+        assertEquals("32° F", FormatUtils.formatTemperature(0.0, TemperatureUnit.FAHRENHEIT))
+        assertEquals("68° F", FormatUtils.formatTemperature(20.0, TemperatureUnit.FAHRENHEIT))
+        assertEquals("-40° F", FormatUtils.formatTemperature(-40.0, TemperatureUnit.FAHRENHEIT))
+        assertEquals("0° F", FormatUtils.formatTemperature(-17.8, TemperatureUnit.FAHRENHEIT))
+        assertEquals("0° F", FormatUtils.formatTemperature(Double.NaN, TemperatureUnit.FAHRENHEIT))
+    }
+
+    /** Verifies REQ-601: Wind speed conversion across m/s, km/h, and mph with non-finite guards. */
+    @Test
+    fun formatWind_allSupportedUnitsAndEdgeCases() {
+        assertEquals("Wind: 5 m/s", FormatUtils.formatWind(5.0, WindSpeedUnit.METERS_PER_SECOND))
+        assertEquals("Wind: 18 km/h", FormatUtils.formatWind(5.0, WindSpeedUnit.KILOMETERS_PER_HOUR))
+        assertEquals("Wind: 11 mph", FormatUtils.formatWind(5.0, WindSpeedUnit.MILES_PER_HOUR))
+        assertEquals("Wind: 0 km/h", FormatUtils.formatWind(Double.NaN, WindSpeedUnit.KILOMETERS_PER_HOUR))
+        assertEquals("Wind: 0 mph", FormatUtils.formatWind(Double.POSITIVE_INFINITY, WindSpeedUnit.MILES_PER_HOUR))
     }
 }

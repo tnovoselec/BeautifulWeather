@@ -39,6 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tnovoselec.beautifulweather.ui.theme.WeatherColors
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Full-width `#000000` bottom city bar with `#FFFFFF` city name, `20.dp` base padding,
@@ -52,6 +55,7 @@ fun CityBottomBar(
     isRefreshing: Boolean,
     isDemoMode: Boolean,
     onRefresh: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -105,29 +109,89 @@ fun CityBottomBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        if (isRefreshing) {
-            CircularProgressIndicator(
-                color = WeatherColors.White,
-                strokeWidth = 2.dp,
-                modifier = Modifier
-                    .size(20.dp)
-                    .testTag("refresh_indicator"),
-            )
-        } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClick = onRefresh)
-                    .semantics { contentDescription = "Refresh forecast" }
+                    .clickable(role = Role.Button, onClick = onOpenSettings)
+                    .semantics { contentDescription = "Open settings" }
                     .padding(4.dp)
-                    .testTag("refresh_button"),
+                    .testTag("settings_button"),
                 contentAlignment = Alignment.Center,
             ) {
-                RefreshIconGlyph(
+                SettingsIconGlyph(
                     color = WeatherColors.White.copy(alpha = 0.85f),
                     modifier = Modifier.size(18.dp),
                 )
             }
+
+            if (isRefreshing) {
+                CircularProgressIndicator(
+                    color = WeatherColors.White,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .testTag("refresh_indicator"),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button, onClick = onRefresh)
+                        .semantics { contentDescription = "Refresh forecast" }
+                        .padding(4.dp)
+                        .testTag("refresh_button"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    RefreshIconGlyph(
+                        color = WeatherColors.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsIconGlyph(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = size.minDimension * 0.11f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val innerRadius = size.minDimension * 0.18f
+        val outerRadius = size.minDimension * 0.34f
+        val toothOuter = size.minDimension * 0.45f
+
+        drawCircle(
+            color = color,
+            radius = innerRadius,
+            center = center,
+            style = Stroke(width = strokeWidth),
+        )
+        drawCircle(
+            color = color,
+            radius = outerRadius,
+            center = center,
+            style = Stroke(width = strokeWidth),
+        )
+
+        for (i in 0 until 8) {
+            val angleRad = (i * 45.0) * PI / 180.0
+            val cosA = cos(angleRad).toFloat()
+            val sinA = sin(angleRad).toFloat()
+            drawLine(
+                color = color,
+                start = Offset(center.x + cosA * outerRadius, center.y + sinA * outerRadius),
+                end = Offset(center.x + cosA * toothOuter, center.y + sinA * toothOuter),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
         }
     }
 }

@@ -18,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import com.tnovoselec.beautifulweather.di.AppContainer
 import com.tnovoselec.beautifulweather.platform.AndroidLocationPermissionHelper
 import com.tnovoselec.beautifulweather.platform.AndroidLocationProvider
+import com.tnovoselec.beautifulweather.platform.AndroidSettingsRepository
 import com.tnovoselec.beautifulweather.presentation.WeatherViewModel
 import com.tnovoselec.beautifulweather.ui.BeautifulWeatherApp
 import kotlin.time.ExperimentalTime
@@ -39,6 +40,7 @@ internal class WeatherHostViewModel(
             context = applicationContext,
             isPermanentlyDenied = { isPermanentlyDenied },
         ),
+        settingsRepository = AndroidSettingsRepository(applicationContext),
     )
 
     val weatherViewModel: WeatherViewModel = appContainer.createWeatherViewModel(viewModelScope)

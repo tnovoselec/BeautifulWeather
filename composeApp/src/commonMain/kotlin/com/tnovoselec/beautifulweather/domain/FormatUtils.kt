@@ -1,13 +1,17 @@
 package com.tnovoselec.beautifulweather.domain
 
+import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
+import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
 import kotlin.math.roundToInt
 
 /**
- * Pure Kotlin formatting helpers for weather descriptions and metric measurements.
- * Satisfies REQ-107 and REQ-108.
+ * Pure Kotlin formatting and client-side unit conversion helpers for weather descriptions
+ * and measurements. Satisfies REQ-107, REQ-108, and REQ-601.
  */
 object FormatUtils {
     private val whitespaceRegex = Regex("\\s+")
+    private const val MPS_TO_KMH_FACTOR: Double = 3.6
+    private const val MPS_TO_MPH_FACTOR: Double = 2.2369362920544
 
     fun formatDescription(description: String): String {
         val trimmed = description.trim()
@@ -20,14 +24,45 @@ object FormatUtils {
             }
     }
 
-    fun formatTemperature(tempCelsius: Double): String {
-        val rounded = safeRoundToInt(tempCelsius)
-        return "$rounded° C"
+    fun convertTemperature(
+        tempCelsius: Double,
+        unit: TemperatureUnit,
+    ): Double {
+        if (!tempCelsius.isFinite()) return 0.0
+        return when (unit) {
+            TemperatureUnit.CELSIUS -> tempCelsius
+            TemperatureUnit.FAHRENHEIT -> tempCelsius * 9.0 / 5.0 + 32.0
+        }
     }
 
-    fun formatWind(speedMetersPerSecond: Double): String {
-        val rounded = safeRoundToInt(speedMetersPerSecond)
-        return "Wind: $rounded m/s"
+    fun convertWindSpeed(
+        speedMetersPerSecond: Double,
+        unit: WindSpeedUnit,
+    ): Double {
+        if (!speedMetersPerSecond.isFinite()) return 0.0
+        return when (unit) {
+            WindSpeedUnit.METERS_PER_SECOND -> speedMetersPerSecond
+            WindSpeedUnit.KILOMETERS_PER_HOUR -> speedMetersPerSecond * MPS_TO_KMH_FACTOR
+            WindSpeedUnit.MILES_PER_HOUR -> speedMetersPerSecond * MPS_TO_MPH_FACTOR
+        }
+    }
+
+    fun formatTemperature(
+        tempCelsius: Double,
+        unit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    ): String {
+        val converted = convertTemperature(tempCelsius, unit)
+        val rounded = safeRoundToInt(converted)
+        return "$rounded${unit.symbol}"
+    }
+
+    fun formatWind(
+        speedMetersPerSecond: Double,
+        unit: WindSpeedUnit = WindSpeedUnit.METERS_PER_SECOND,
+    ): String {
+        val converted = convertWindSpeed(speedMetersPerSecond, unit)
+        val rounded = safeRoundToInt(converted)
+        return "Wind: $rounded ${unit.symbol}"
     }
 
     fun formatHumidity(humidityPercent: Double): String {
