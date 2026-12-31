@@ -10,7 +10,7 @@ BeautifulWeather divides the upcoming 24 hours into four color-coded bands (**Mo
 
 | Platform | Entry Module / Host | Location Integration | HTTP Engine |
 |---|---|---|---|
-| **Android** (API 23 – 36) | `:app` (`MainActivity.kt`) + `:composeApp` (`androidMain`) | Google Play Services `FusedLocationProviderClient` (Fine or Coarse) | Ktor `OkHttp` |
+| **Android** (API 24 – 36) | `:app` (`MainActivity.kt`) + `:composeApp` (`androidMain`) | Google Play Services `FusedLocationProviderClient` (Fine or Coarse) | Ktor `OkHttp` |
 | **iOS** (`iosArm64`, `iosSimulatorArm64`) | `iosApp/` (Xcode SwiftUI) + `:composeApp` (`iosMain`) | `CLLocationManager` (`WhenInUse`) | Ktor `Darwin` |
 | **Desktop (JVM)** (macOS / Linux / Windows) | `:composeApp` (`desktopMain/Main.kt`) | Built-in city presets + live/demo switcher | Ktor `OkHttp` |
 

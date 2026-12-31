@@ -80,7 +80,7 @@ All automated test suites and native platform builds were executed and verified 
 | `:composeApp:desktopTest` (`commonTest` + `desktopTest`) | 8 | 58 | **PASS** |
 | `:composeApp:testDebugUnitTest` (`commonTest` + `androidUnitTest`) | 7 | 54 | **PASS** |
 | `:composeApp:iosSimulatorArm64Test` (`commonTest` on Kotlin/Native iOS Simulator) | 6 | 47 | **PASS** |
-| `:app:testDebugUnitTest` & `:app:assembleDebug` (Android Debug APK, API 23–36) | — | — | **PASS** (`:app:testDebugUnitTest` NO-SOURCE; APK assembled) |
+| `:app:testDebugUnitTest` & `:app:assembleDebug` (Android Debug APK, API 24–36) | — | — | **PASS** (`:app:testDebugUnitTest` NO-SOURCE; APK assembled) |
 | `:composeApp:linkDebugFrameworkIosSimulatorArm64` | — | — | **PASS** |
 | `xcodebuild -project iosApp/BeautifulWeather.xcodeproj -scheme BeautifulWeather -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` | — | — | **BUILD SUCCEEDED** |
 
