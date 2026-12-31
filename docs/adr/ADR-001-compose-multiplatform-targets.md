@@ -14,8 +14,8 @@ BeautifulWeather began as a single-module (`:app`) Java/XML Android application 
 
 We will structure the project into three top-level units:
 
-1. **`:composeApp`** (`kotlin("multiplatform")` + `com.android.library`, `composeMultiplatform`, `composeCompiler`, `kotlinxSerialization`):
-   - Targets: `androidTarget` (JVM 17, `minSdk = 23`, `compileSdk = 36`), `jvm("desktop")` (JVM 17), `iosArm64()`, and `iosSimulatorArm64()` producing a static XCFramework/framework named `ComposeApp`.
+1. **`:composeApp`** (`kotlin("multiplatform")` + `com.android.kotlin.multiplatform.library`, `composeMultiplatform`, `composeCompiler`, `kotlinxSerialization`):
+   - Targets: `android` (JVM 17, `minSdk = 24`, `compileSdk = 36`, `withHostTest {}`), `jvm("desktop")` (JVM 17), `iosArm64()`, and `iosSimulatorArm64()` producing a static XCFramework/framework named `ComposeApp`.
    - Owns all shared domain logic, networking, ViewModel state, Compose UI, animated `Canvas` icons, platform adapters (`androidMain`, `iosMain`, `desktopMain`), and automated tests (`commonTest`, `desktopTest`).
 2. **`:app`** (`com.android.application` + `kotlin("android")` + `composeCompiler`):
    - Thin Android host depending on `projects.composeApp`.
@@ -38,7 +38,7 @@ We will structure the project into three top-level units:
 
 ### Positive
 - Zero disruption to Android Play Store `applicationId`, version numbering, or signing artifacts.
-- Clean AGP 9-ready separation between KMP library (`:composeApp`) and Android application entry point (`:app`).
+- Clean AGP 9 separation between KMP library (`:composeApp` using `com.android.kotlin.multiplatform.library`) and Android application entry point (`:app` using AGP 9 built-in Kotlin).
 - Fast local feedback loop: `commonTest` and headless Compose UI tests (`desktopTest`) run on JVM in seconds without booting an Android emulator or iOS simulator.
 - Single source of truth for layout choreography, color tokens, and all 8 animated weather icons across Android, iOS, and Desktop.
 

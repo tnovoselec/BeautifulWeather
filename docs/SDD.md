@@ -14,7 +14,7 @@ Specify ──▶ Plan ──▶ Test ──▶ Implement ──▶ Verify
 
 1. **Specify**: Author or update a numbered specification in `specs/NNN-short-name.md` defining stable `REQ-XXX` requirements with **Given / When / Then** acceptance criteria and explicit edge cases. Record cross-cutting architectural choices as an Architecture Decision Record in `docs/adr/ADR-NNN-*.md`.
 2. **Plan**: Break the specification into module-scoped tasks with explicit file ownership, platform boundaries (`commonMain`, `androidMain`, `iosMain`, `desktopMain`), and target test suites.
-3. **Test**: Write or update automated unit, integration, and Compose UI tests (`commonTest`, `desktopTest`, `androidUnitTest`) that assert the **Given / When / Then** behavior for each `REQ-XXX` ID.
+3. **Test**: Write or update automated unit, integration, and Compose UI tests (`commonTest`, `desktopTest`, `androidHostTest`) that assert the **Given / When / Then** behavior for each `REQ-XXX` ID.
 4. **Implement**: Write the minimal, clean multiplatform production code required to satisfy the specification and make all linked tests pass.
 5. **Verify**: Run the full verification command suite across targets, update the **Spec Traceability Matrix** in [docs/TESTING.md](TESTING.md), and confirm every `REQ-XXX` has passing verification before merging or concluding work.
 
@@ -68,7 +68,7 @@ Example template:
 [docs/TESTING.md](TESTING.md) maintains the canonical **Spec Traceability Matrix** mapping every `REQ-XXX` ID to:
 - Its owning specification (`specs/001..005.md`)
 - Primary implementation symbol(s) / file(s)
-- Automated test class(es) and test source set (`commonTest`, `desktopTest`, `androidUnitTest`), or documented manual platform verification (allowed **only** for OS-owned permission sheets and hardware GPS dialogs that cannot execute headlessly)
+- Automated test class(es) and test source set (`commonTest`, `desktopTest`, `androidHostTest`), or documented manual platform verification (allowed **only** for OS-owned permission sheets and hardware GPS dialogs that cannot execute headlessly)
 - Verification status (`Pending` | `Verified`)
 
 ### Test Linking Convention
@@ -84,7 +84,7 @@ No pull request or multi-agent migration wave is considered complete until **all
 2. **Traceability Completeness**: 100% of `REQ-XXX` IDs in `specs/` appear in the `docs/TESTING.md` Spec Traceability Matrix with either passing automated tests or an explicitly justified platform manual-check note.
 3. **Automated Test Suites Green**:
    - `:composeApp:desktopTest` (`commonTest` + headless Compose UI tests) passes with 0 failures.
-   - `:composeApp:testDebugUnitTest` and `:app:testDebugUnitTest` pass with 0 failures.
+   - `:composeApp:testAndroidHostTest` and `:app:testDebugUnitTest` pass with 0 failures.
 4. **Multiplatform Build Green**:
    - Android APK builds (`:app:assembleDebug`).
    - Desktop JVM compiles (`:composeApp:compileKotlinDesktop`).

@@ -21,7 +21,7 @@ flowchart TD
         DESKTOP["desktopMain\n• Main.kt (Compose Desktop Window + City/Demo toolbar)\n• platform/DesktopLocationProvider (presets + default coords)\n• data/remote/HttpClientFactory.desktop.kt (OkHttp engine)\n• ui/theme/SystemStatusBarEffect.desktop.kt (no-op)"]
         CTEST["commonTest\n• ForecastConverterTest, FormatUtilsTest\n• WeatherApiClientTest (Ktor MockEngine)\n• WeatherViewModelTest\n• SectionChoreographyMathTest\n• WeatherIconGeometryTest"]
         DTEST["desktopTest\n• WeatherScreenUiTest (runComposeUiTest)\n• DesktopLocationProviderTest"]
-        ATEST["androidUnitTest\n• AndroidLocationPermissionHelperTest"]
+        ATEST["androidHostTest\n• AndroidLocationPermissionHelperTest"]
     end
 
     CMP --- CMP_SOURCES

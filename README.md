@@ -69,7 +69,7 @@ If `OPENWEATHER_API_KEY` is omitted or blank, the app automatically starts in **
 
 ```bash
 # Run Android unit tests
-./gradlew :composeApp:testDebugUnitTest :app:testDebugUnitTest
+./gradlew :composeApp:testAndroidHostTest :app:testDebugUnitTest
 
 # Build Debug APK
 ./gradlew :app:assembleDebug

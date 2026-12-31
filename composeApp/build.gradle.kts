@@ -5,7 +5,6 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
-import org.jetbrains.compose.ExperimentalComposeLibrary
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
@@ -13,7 +12,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
@@ -72,9 +71,19 @@ val generateWeatherBuildConfig = tasks.register<GenerateWeatherBuildConfigTask>(
 }
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = "com.tnovoselec.beautifulweather.shared"
+        compileSdk = 36
+        minSdk = 24
+
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+        }
+
+        withHostTest {}
+
+        androidResources {
+            enable = true
         }
     }
 
@@ -98,12 +107,12 @@ kotlin {
         commonMain {
             kotlin.srcDir(generateWeatherBuildConfig.map { it.outputDir })
             dependencies {
-                implementation(compose.runtime)
-                implementation(compose.foundation)
-                implementation(compose.material3)
-                implementation(compose.ui)
-                implementation(compose.components.resources)
-                implementation(compose.components.uiToolingPreview)
+                implementation(libs.compose.runtime)
+                implementation(libs.compose.foundation)
+                implementation(libs.compose.material3)
+                implementation(libs.compose.ui)
+                implementation(libs.compose.components.resources)
+                implementation(libs.compose.ui.tooling.preview)
 
                 implementation(libs.androidx.lifecycle.viewmodel)
                 implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -126,14 +135,14 @@ kotlin {
         }
 
         androidMain.dependencies {
-            implementation(compose.preview)
+            implementation(libs.compose.ui.tooling.preview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.play.services.location)
         }
 
-        androidUnitTest.dependencies {
+        getByName("androidHostTest").dependencies {
             implementation(libs.junit)
         }
 
@@ -149,11 +158,10 @@ kotlin {
             }
         }
 
-        @OptIn(ExperimentalComposeLibrary::class)
         val desktopTest by getting {
             dependencies {
                 implementation(compose.desktop.currentOs)
-                implementation(compose.uiTest)
+                implementation(libs.compose.ui.test)
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.junit)
@@ -166,22 +174,8 @@ tasks.withType<KotlinCompilationTask<*>>().configureEach {
     dependsOn(generateWeatherBuildConfig)
 }
 
-android {
-    namespace = "com.tnovoselec.beautifulweather.shared"
-    compileSdk = 36
-
-    defaultConfig {
-        minSdk = 24
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-}
-
 dependencies {
-    debugImplementation(compose.uiTooling)
+    androidRuntimeClasspath(libs.compose.ui.tooling)
 }
 
 compose.desktop {
