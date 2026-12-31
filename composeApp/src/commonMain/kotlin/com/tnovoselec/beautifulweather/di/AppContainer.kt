@@ -7,7 +7,9 @@ import com.tnovoselec.beautifulweather.data.remote.HttpClientFactory
 import com.tnovoselec.beautifulweather.data.remote.WeatherApiClient
 import com.tnovoselec.beautifulweather.domain.ForecastConverter
 import com.tnovoselec.beautifulweather.domain.ForecastRepository
+import com.tnovoselec.beautifulweather.domain.InMemorySettingsRepository
 import com.tnovoselec.beautifulweather.domain.LocationProvider
+import com.tnovoselec.beautifulweather.domain.SettingsRepository
 import com.tnovoselec.beautifulweather.presentation.WeatherViewModel
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +22,7 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 class AppContainer(
     val locationProvider: LocationProvider,
+    val settingsRepository: SettingsRepository = InMemorySettingsRepository(),
     val apiKey: String = BuildConfigProvider.openWeatherApiKey,
     val clock: Clock = Clock.System,
     val httpClient: HttpClient = HttpClientFactory.create(),
@@ -42,6 +45,7 @@ class AppContainer(
             mockRepository = mockRepository,
             apiKey = apiKey,
             scope = scope,
+            settingsRepository = settingsRepository,
         )
 
     fun close() {

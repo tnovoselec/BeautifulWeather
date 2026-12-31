@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tnovoselec.beautifulweather.domain.FormatUtils
 import com.tnovoselec.beautifulweather.domain.model.DaySectionData
+import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
 import com.tnovoselec.beautifulweather.ui.choreography.SectionChoreography
 import com.tnovoselec.beautifulweather.ui.icon.WeatherIconCanvas
 import com.tnovoselec.beautifulweather.ui.theme.WeatherColors
@@ -72,6 +73,7 @@ fun DaySectionBand(
     selectionVersion: Int,
     animateIcons: Boolean,
     onClick: () -> Unit,
+    settings: WeatherSettings = WeatherSettings(),
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -222,7 +224,10 @@ fun DaySectionBand(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = FormatUtils.formatTemperature(sectionData.temperature),
+                            text = FormatUtils.formatTemperature(
+                                tempCelsius = sectionData.temperature,
+                                unit = settings.temperatureUnit,
+                            ),
                             color = WeatherColors.White,
                             fontSize = 26.sp,
                             maxLines = 1,
@@ -247,7 +252,10 @@ fun DaySectionBand(
                                 )
                                 Spacer(modifier = Modifier.height(descBottomSpacing))
                                 Text(
-                                    text = FormatUtils.formatWind(sectionData.windSpeed),
+                                    text = FormatUtils.formatWind(
+                                        speedMetersPerSecond = sectionData.windSpeed,
+                                        unit = settings.windSpeedUnit,
+                                    ),
                                     color = WeatherColors.White,
                                     fontSize = 16.sp,
                                     maxLines = 1,

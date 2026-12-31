@@ -23,6 +23,7 @@ fun BeautifulWeatherApp(
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    val settings by viewModel.settings.collectAsState()
 
     WeatherTheme {
         WeatherScreen(
@@ -33,6 +34,9 @@ fun BeautifulWeatherApp(
             onRequestPermission = onRequestLocationPermission,
             onOpenSettings = onOpenSettings,
             onEnableDemoMode = { viewModel.enableDemoMode() },
+            settings = settings,
+            onTemperatureUnitSelected = viewModel::setTemperatureUnit,
+            onWindSpeedUnitSelected = viewModel::setWindSpeedUnit,
             topOverlay = topOverlay,
         )
     }

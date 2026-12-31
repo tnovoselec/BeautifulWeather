@@ -2,11 +2,16 @@ package com.tnovoselec.beautifulweather.presentation
 
 import com.tnovoselec.beautifulweather.data.MockForecastRepository
 import com.tnovoselec.beautifulweather.domain.ForecastRepository
+import com.tnovoselec.beautifulweather.domain.InMemorySettingsRepository
 import com.tnovoselec.beautifulweather.domain.LocationProvider
 import com.tnovoselec.beautifulweather.domain.LocationResult
+import com.tnovoselec.beautifulweather.domain.SettingsRepository
 import com.tnovoselec.beautifulweather.domain.model.Coordinates
 import com.tnovoselec.beautifulweather.domain.model.DayData
 import com.tnovoselec.beautifulweather.domain.model.DefaultCityPresets
+import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
+import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
+import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,12 +32,23 @@ class WeatherViewModel(
     private val mockRepository: ForecastRepository,
     private val apiKey: String,
     private val scope: CoroutineScope,
+    private val settingsRepository: SettingsRepository = InMemorySettingsRepository(),
 ) {
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
+    val settings: StateFlow<WeatherSettings> = settingsRepository.settings
+
     val isApiKeyConfigured: Boolean
         get() = apiKey.isNotBlank()
+
+    fun setTemperatureUnit(unit: TemperatureUnit) {
+        settingsRepository.setTemperatureUnit(unit)
+    }
+
+    fun setWindSpeedUnit(unit: WindSpeedUnit) {
+        settingsRepository.setWindSpeedUnit(unit)
+    }
 
     private var loadJob: Job? = null
     private var isDemoModeActive: Boolean = false

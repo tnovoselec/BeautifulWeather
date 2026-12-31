@@ -39,6 +39,7 @@ import com.tnovoselec.beautifulweather.di.AppContainer
 import com.tnovoselec.beautifulweather.domain.model.CityPreset
 import com.tnovoselec.beautifulweather.domain.model.DefaultCityPresets
 import com.tnovoselec.beautifulweather.platform.DesktopLocationProvider
+import com.tnovoselec.beautifulweather.platform.DesktopSettingsRepository
 import com.tnovoselec.beautifulweather.presentation.WeatherUiState
 import com.tnovoselec.beautifulweather.ui.BeautifulWeatherApp
 import com.tnovoselec.beautifulweather.ui.theme.WeatherColors
@@ -64,7 +65,12 @@ private val DesktopDividerColor = Color(0xFF2C2C2C)
 @OptIn(ExperimentalTime::class)
 fun main() = application {
     val locationProvider = remember { DesktopLocationProvider() }
-    val appContainer = remember { AppContainer(locationProvider = locationProvider) }
+    val appContainer = remember {
+        AppContainer(
+            locationProvider = locationProvider,
+            settingsRepository = DesktopSettingsRepository(),
+        )
+    }
     val appScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val viewModel = remember { appContainer.createWeatherViewModel(scope = appScope) }
 
