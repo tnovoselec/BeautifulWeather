@@ -39,8 +39,8 @@ android {
         applicationId = "com.tnovoselec.beautifulweather"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.1.4"
+        versionCode = 12
+        versionName = "1.1.5"
     }
 
     signingConfigs {
