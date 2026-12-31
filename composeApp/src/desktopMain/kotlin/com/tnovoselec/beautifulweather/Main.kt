@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import java.awt.Dimension
+import javax.imageio.ImageIO
 import kotlin.time.ExperimentalTime
 
 private val DesktopToolbarBg = Color(0xFF121212)
@@ -68,6 +71,11 @@ fun main() = application {
     var selectedPreset by remember { mutableStateOf(locationProvider.selectedPreset) }
 
     val windowState = rememberWindowState(width = 420.dp, height = 840.dp)
+    val appIcon = remember {
+        Thread.currentThread().contextClassLoader
+            ?.getResourceAsStream("app_icon.png")
+            ?.use { stream -> BitmapPainter(ImageIO.read(stream).toComposeImageBitmap()) }
+    }
 
     Window(
         onCloseRequest = {
@@ -76,6 +84,7 @@ fun main() = application {
             exitApplication()
         },
         title = "BeautifulWeather",
+        icon = appIcon,
         state = windowState,
         resizable = true,
     ) {
