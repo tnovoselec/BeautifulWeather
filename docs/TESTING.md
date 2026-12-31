@@ -24,7 +24,7 @@ This document defines the multiplatform test pyramid, local execution commands, 
                     │   WeatherIconGeometry (all 8 painters)    │
                     ├───────────────────────────────────────────┤
                     │        Android Unit Tests                 │
-                    │   :composeApp:androidUnitTest             │
+                    │   :composeApp:androidHostTest             │
                     │   AndroidLocationPermissionHelperTest     │
                     └───────────────────────────────────────────┘
 ```
@@ -32,7 +32,7 @@ This document defines the multiplatform test pyramid, local execution commands, 
 ### Source Sets
 - **`composeApp/src/commonTest`** (6 classes, 47 tests): Pure Kotlin unit and integration tests executing across Desktop JVM, Android unit test runner, and Apple Silicon iOS Simulator Kotlin/Native test runner (fast, deterministic, zero emulator required).
 - **`composeApp/src/desktopTest`** (2 classes, 11 tests): Headless Compose Multiplatform UI tests (`WeatherScreenUiTest` using `runComposeUiTest`) and Desktop location preset tests (`DesktopLocationProviderTest`).
-- **`composeApp/src/androidUnitTest`** (1 class, 7 tests): Android-specific unit verification (`AndroidLocationPermissionHelperTest` for fine/coarse and permanent-denial permission evaluation).
+- **`composeApp/src/androidHostTest`** (1 class, 7 tests): Android-specific unit verification (`AndroidLocationPermissionHelperTest` for fine/coarse and permanent-denial permission evaluation).
 
 ---
 
@@ -49,7 +49,7 @@ This document defines the multiplatform test pyramid, local execution commands, 
 ```bash
 # 1. Run full Gradle multiplatform test & build gate (Desktop, Android, iOS Simulator)
 JAVA_HOME="/Applications/Android Studio Panda.app/Contents/jbr/Contents/Home" \
-  ./gradlew :composeApp:desktopTest :composeApp:testDebugUnitTest :app:testDebugUnitTest \
+  ./gradlew :composeApp:desktopTest :composeApp:testAndroidHostTest :app:testDebugUnitTest \
     :app:assembleDebug :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:iosSimulatorArm64Test
 
 # 2. Build the native Xcode iOS host against the iOS Simulator (macOS + Xcode)
@@ -78,7 +78,7 @@ All automated test suites and native platform builds were executed and verified 
 | Verification Target / Command | Test Classes | Tests Passed | Result |
 |---|---:|---:|---|
 | `:composeApp:desktopTest` (`commonTest` + `desktopTest`) | 8 | 58 | **PASS** |
-| `:composeApp:testDebugUnitTest` (`commonTest` + `androidUnitTest`) | 7 | 54 | **PASS** |
+| `:composeApp:testAndroidHostTest` (`commonTest` + `androidHostTest`) | 7 | 55 | **PASS** |
 | `:composeApp:iosSimulatorArm64Test` (`commonTest` on Kotlin/Native iOS Simulator) | 6 | 47 | **PASS** |
 | `:app:testDebugUnitTest` & `:app:assembleDebug` (Android Debug APK, API 24–36) | — | — | **PASS** (`:app:testDebugUnitTest` NO-SOURCE; APK assembled) |
 | `:composeApp:linkDebugFrameworkIosSimulatorArm64` | — | — | **PASS** |
@@ -93,7 +93,7 @@ All automated test suites and native platform builds were executed and verified 
 - `WeatherIconGeometryTest` (`commonTest`): **9** tests
 - `DesktopLocationProviderTest` (`desktopTest`): **4** tests
 - `WeatherScreenUiTest` (`desktopTest`): **7** tests
-- `AndroidLocationPermissionHelperTest` (`androidUnitTest`): **7** tests
+- `AndroidLocationPermissionHelperTest` (`androidHostTest`): **7** tests
 
 ---
 
@@ -133,7 +133,7 @@ To keep tests fast, deterministic, and reflection-free across all KMP targets, p
 |---|---|---|---|---|---|
 | `REQ-201` | Multiplatform `LocationProvider` (`Coordinates`, `LocationResult`) contract | `domain/LocationProvider.kt`, `domain/model/WeatherModels.kt` | `WeatherViewModelTest`: `loadForecastTransitionsLoadingToContentAndHandlesSectionSelection`, `permissionDeniedTransitionsToPermissionRequiredAndRecoversOnGrant`, `locationUnavailableTransitionsToError`; `DesktopLocationProviderTest.defaultPreset_returnsZagrebCoordinatesImmediately` | `commonTest`, `desktopTest` | Verified |
 | `REQ-202` | Single-shot location acquisition & explicit refresh (no continuous stream) | `presentation/WeatherViewModel.kt`, `ui/BeautifulWeatherApp.kt`, `app/.../MainActivity.kt` | `WeatherViewModelTest`: `loadForecastTransitionsLoadingToContentAndHandlesSectionSelection`, `refreshUpdatesContentNonDestructivelyAndPreservesSelectedIndex`, `overlappingLoadCancelsPriorInFlightRequest` | `commonTest` | Verified |
-| `REQ-203` | Android `FusedLocationProviderClient` accepting `FINE` or `COARSE` permission | `androidMain/.../platform/AndroidLocationProvider.kt`, `app/.../MainActivity.kt`, `app/src/main/AndroidManifest.xml` | `AndroidLocationPermissionHelperTest` (7 tests: `hasAnyLocationPermission_acceptsFineOnly`, `_acceptsCoarseOnly`, `_acceptsBothFineAndCoarse`, `_deniesWhenNeitherGrantedOrEmpty`, `isPermanentlyDeniedAfterRequest_*`) + `:app:assembleDebug` *(OS runtime permission dialog verified manually on device/emulator)* | `androidUnitTest` / Manual OS Sheet | Verified (Unit + Manual OS Sheet) |
+| `REQ-203` | Android `FusedLocationProviderClient` accepting `FINE` or `COARSE` permission | `androidMain/.../platform/AndroidLocationProvider.kt`, `app/.../MainActivity.kt`, `app/src/main/AndroidManifest.xml` | `AndroidLocationPermissionHelperTest` (7 tests: `hasAnyLocationPermission_acceptsFineOnly`, `_acceptsCoarseOnly`, `_acceptsBothFineAndCoarse`, `_deniesWhenNeitherGrantedOrEmpty`, `isPermanentlyDeniedAfterRequest_*`) + `:app:assembleDebug` *(OS runtime permission dialog verified manually on device/emulator)* | `androidHostTest` / Manual OS Sheet | Verified (Unit + Manual OS Sheet) |
 | `REQ-204` | iOS `CLLocationManager` `WhenInUse` authorization & `Info.plist` usage string | `iosMain/.../platform/IosLocationProvider.kt`, `iosMain/.../MainViewController.kt`, `iosApp/iosApp/Info.plist` | `:composeApp:linkDebugFrameworkIosSimulatorArm64`, `:composeApp:iosSimulatorArm64Test` (47 tests), `xcodebuild` (`BeautifulWeather` iOS Simulator `BUILD SUCCEEDED`) *(CoreLocation OS dialog verified manually on Simulator/device)* | iOS Build / Manual OS Sheet | Verified (Build + Manual OS Sheet) |
 | `REQ-205` | Desktop default coordinates & selectable city preset switcher | `desktopMain/.../platform/DesktopLocationProvider.kt`, `desktopMain/.../Main.kt`, `domain/model/WeatherModels.kt` (`DefaultCityPresets`) | `DesktopLocationProviderTest` (4 tests: `defaultPreset_returnsZagrebCoordinatesImmediately`, `customInitialPreset_returnsInitialPresetCoordinates`, `selectPreset_updatesCoordinatesForEveryAvailablePreset`, `directSelectedPresetAssignment_updatesReturnedCoordinates`); `WeatherViewModelTest.selectCoordinatesReloadsForecastForPreset` | `desktopTest`, `commonTest` | Verified |
 | `REQ-206` | Demo / Mock mode switcher & live-mode toggle | `presentation/WeatherViewModel.kt`, `data/MockForecastRepository.kt`, `desktopMain/.../Main.kt`, `ui/components/PermissionRequiredView.kt`, `ui/components/ErrorView.kt` | `WeatherViewModelTest`: `blankApiKeyAutomaticallyFallsBackToDemoMode`, `enableAndDisableDemoModeWithConfiguredApiKey`; `WeatherScreenUiTest`: `permissionRequiredState_displaysRationaleAndDispatchesActions`, `errorState_displaysMessageAndDispatchesRetryAndDemo` | `commonTest`, `desktopTest` | Verified |
