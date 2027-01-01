@@ -3,6 +3,7 @@ package com.tnovoselec.beautifulweather
 import androidx.compose.ui.window.ComposeUIViewController
 import com.tnovoselec.beautifulweather.di.AppContainer
 import com.tnovoselec.beautifulweather.platform.IosLocationProvider
+import com.tnovoselec.beautifulweather.platform.IosSettingsRepository
 import com.tnovoselec.beautifulweather.ui.BeautifulWeatherApp
 import com.tnovoselec.beautifulweather.ui.theme.IosStatusBarBridge
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +29,10 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 fun MainViewController(): UIViewController {
     val locationProvider = IosLocationProvider()
-    val appContainer = AppContainer(locationProvider = locationProvider)
+    val appContainer = AppContainer(
+        locationProvider = locationProvider,
+        settingsRepository = IosSettingsRepository(),
+    )
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val viewModel = appContainer.createWeatherViewModel(scope = appScope)
 
@@ -66,7 +70,7 @@ private class WeatherHostViewController(
     private val appContainer: AppContainer,
 ) : UIViewController(nibName = null, bundle = null) {
 
-    // Initial state is Loading over LoaderBg (#B3E5FC, L = 0.727 > 0.18) -> dark status bar icons.
+    // Initial state is Loading over LoaderBg (#E3BB88, L = 0.536 > 0.18) -> dark status bar icons.
     private var useDarkStatusBarIcons: Boolean = true
     private var isCleanedUp: Boolean = false
 

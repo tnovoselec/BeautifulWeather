@@ -23,6 +23,8 @@ fun BeautifulWeatherApp(
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    val settings by viewModel.settings.collectAsState()
+    val citySearchState by viewModel.citySearchState.collectAsState()
 
     WeatherTheme {
         WeatherScreen(
@@ -33,6 +35,15 @@ fun BeautifulWeatherApp(
             onRequestPermission = onRequestLocationPermission,
             onOpenSettings = onOpenSettings,
             onEnableDemoMode = { viewModel.enableDemoMode() },
+            settings = settings,
+            onTemperatureUnitSelected = viewModel::setTemperatureUnit,
+            onWindSpeedUnitSelected = viewModel::setWindSpeedUnit,
+            citySearchState = citySearchState,
+            onCitySearchQueryChanged = viewModel::onCitySearchQueryChanged,
+            onClearCitySearch = viewModel::clearCitySearch,
+            onSelectCurrentLocation = viewModel::selectCurrentLocation,
+            onSelectCity = viewModel::selectCity,
+            onRemoveRecentCity = viewModel::removeRecentCity,
             topOverlay = topOverlay,
         )
     }

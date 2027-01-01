@@ -13,7 +13,8 @@ object WeatherColors {
     val DayBg: Color = Color(0xFFD89864)
     val EveningBg: Color = Color(0xFFB1695A)
     val NightBg: Color = Color(0xFF644749)
-    val LoaderBg: Color = Color(0xFFB3E5FC)
+    val LoaderBg: Color = MorningBg
+    val LoaderGradientStops: List<Color> = listOf(MorningBg, DayBg, EveningBg, NightBg)
     val SectionLabelCream: Color = Color(0xFFEED6B7)
     val SectionLabel: Color = SectionLabelCream
     val CityBarBg: Color = Color(0xFF000000)

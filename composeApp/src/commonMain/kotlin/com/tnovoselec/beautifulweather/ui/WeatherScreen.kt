@@ -7,6 +7,8 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -28,13 +30,22 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
+import com.tnovoselec.beautifulweather.domain.model.CitySearchResult
+import com.tnovoselec.beautifulweather.domain.model.LocationPreference
+import com.tnovoselec.beautifulweather.domain.model.TemperatureUnit
+import com.tnovoselec.beautifulweather.domain.model.WeatherSettings
+import com.tnovoselec.beautifulweather.domain.model.WindSpeedUnit
+import com.tnovoselec.beautifulweather.presentation.CitySearchUiState
 import com.tnovoselec.beautifulweather.presentation.WeatherUiState
 import com.tnovoselec.beautifulweather.ui.choreography.SectionChoreography
 import com.tnovoselec.beautifulweather.ui.components.CityBottomBar
 import com.tnovoselec.beautifulweather.ui.components.DaySectionBand
 import com.tnovoselec.beautifulweather.ui.components.ErrorView
 import com.tnovoselec.beautifulweather.ui.components.LoaderOverlay
+import com.tnovoselec.beautifulweather.ui.components.LocationPickerScreen
 import com.tnovoselec.beautifulweather.ui.components.PermissionRequiredView
+import com.tnovoselec.beautifulweather.ui.components.PlatformBackHandler
+import com.tnovoselec.beautifulweather.ui.components.SettingsScreen
 import com.tnovoselec.beautifulweather.ui.theme.SystemStatusBarEffect
 import com.tnovoselec.beautifulweather.ui.theme.WeatherColors
 import com.tnovoselec.beautifulweather.ui.theme.backgroundColor
@@ -85,19 +96,45 @@ fun WeatherScreen(
     onRequestPermission: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
     onEnableDemoMode: () -> Unit,
+    settings: WeatherSettings = WeatherSettings(),
+    onTemperatureUnitSelected: (TemperatureUnit) -> Unit = {},
+    onWindSpeedUnitSelected: (WindSpeedUnit) -> Unit = {},
+    citySearchState: CitySearchUiState = CitySearchUiState(),
+    onCitySearchQueryChanged: (String) -> Unit = {},
+    onClearCitySearch: () -> Unit = {},
+    onSelectCurrentLocation: () -> Unit = {},
+    onSelectCity: (CitySearchResult) -> Unit = {},
+    onRemoveRecentCity: (CitySearchResult) -> Unit = {},
     animateIcons: Boolean = true,
     topOverlay: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val topBackgroundColor = when (uiState) {
-        WeatherUiState.Loading -> WeatherColors.LoaderBg
-        is WeatherUiState.Content -> uiState.dayData.sections
-            .firstOrNull()
-            ?.daySection
-            ?.backgroundColor()
-            ?: WeatherColors.MorningBg
-        is WeatherUiState.PermissionRequired -> WeatherColors.NightBg
-        is WeatherUiState.Error -> WeatherColors.NightBg
+    var isSettingsOpen by remember { mutableStateOf(false) }
+    var isLocationPickerOpen by remember { mutableStateOf(false) }
+    val isAnyOverlayOpen = isSettingsOpen || isLocationPickerOpen
+
+    PlatformBackHandler(enabled = isAnyOverlayOpen) {
+        if (isLocationPickerOpen) {
+            isLocationPickerOpen = false
+            onClearCitySearch()
+        } else {
+            isSettingsOpen = false
+        }
+    }
+
+    val topBackgroundColor = if (isAnyOverlayOpen) {
+        WeatherColors.NightBg
+    } else {
+        when (uiState) {
+            WeatherUiState.Loading -> WeatherColors.LoaderBg
+            is WeatherUiState.Content -> uiState.dayData.sections
+                .firstOrNull()
+                ?.daySection
+                ?.backgroundColor()
+                ?: WeatherColors.MorningBg
+            is WeatherUiState.PermissionRequired -> WeatherColors.NightBg
+            is WeatherUiState.Error -> WeatherColors.NightBg
+        }
     }
 
     SystemStatusBarEffect(useDarkIcons = shouldUseDarkStatusBarIcons(topBackgroundColor))
@@ -114,9 +151,18 @@ fun WeatherScreen(
                 is WeatherUiState.Content -> {
                     ForecastContentScreen(
                         content = uiState,
+                        settings = settings,
                         onSectionSelected = onSectionSelected,
                         onRefresh = onRefresh,
-                        animateIcons = animateIcons,
+                        onOpenUnitsSettings = {
+                            isLocationPickerOpen = false
+                            isSettingsOpen = true
+                        },
+                        onOpenLocationPicker = {
+                            isSettingsOpen = false
+                            isLocationPickerOpen = true
+                        },
+                        animateIcons = animateIcons && !isAnyOverlayOpen,
                     )
                 }
 
@@ -127,7 +173,11 @@ fun WeatherScreen(
                         onRetry = onRetry,
                         onOpenSettings = onOpenSettings,
                         onEnableDemoMode = onEnableDemoMode,
-                        animateIcon = animateIcons,
+                        onChooseCity = {
+                            isSettingsOpen = false
+                            isLocationPickerOpen = true
+                        },
+                        animateIcon = animateIcons && !isAnyOverlayOpen,
                     )
                 }
 
@@ -137,7 +187,7 @@ fun WeatherScreen(
                         canRetry = uiState.canRetry,
                         onRetry = onRetry,
                         onEnableDemoMode = onEnableDemoMode,
-                        animateIcon = animateIcons,
+                        animateIcon = animateIcons && !isAnyOverlayOpen,
                     )
                 }
 
@@ -156,7 +206,63 @@ fun WeatherScreen(
                     ),
                 ),
             ) {
-                LoaderOverlay(animate = animateIcons)
+                LoaderOverlay(animate = animateIcons && !isAnyOverlayOpen)
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isSettingsOpen,
+                enter = fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideInVertically(
+                        animationSpec = tween(durationMillis = 240, easing = LinearOutSlowInEasing),
+                        initialOffsetY = { it / 10 },
+                    ),
+                exit = fadeOut(animationSpec = tween(durationMillis = 180)) +
+                    slideOutVertically(
+                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                        targetOffsetY = { it / 10 },
+                    ),
+            ) {
+                SettingsScreen(
+                    settings = settings,
+                    onTemperatureUnitSelected = onTemperatureUnitSelected,
+                    onWindSpeedUnitSelected = onWindSpeedUnitSelected,
+                    onClose = { isSettingsOpen = false },
+                )
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isLocationPickerOpen,
+                enter = fadeIn(animationSpec = tween(durationMillis = 200)) +
+                    slideInVertically(
+                        animationSpec = tween(durationMillis = 240, easing = LinearOutSlowInEasing),
+                        initialOffsetY = { it / 10 },
+                    ),
+                exit = fadeOut(animationSpec = tween(durationMillis = 180)) +
+                    slideOutVertically(
+                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                        targetOffsetY = { it / 10 },
+                    ),
+            ) {
+                LocationPickerScreen(
+                    locationPreference = settings.locationPreference,
+                    searchState = citySearchState,
+                    onQueryChanged = onCitySearchQueryChanged,
+                    onClearQuery = onClearCitySearch,
+                    onSelectCurrentLocation = {
+                        isLocationPickerOpen = false
+                        onSelectCurrentLocation()
+                    },
+                    onSelectCity = { city ->
+                        isLocationPickerOpen = false
+                        onSelectCity(city)
+                    },
+                    onClose = {
+                        isLocationPickerOpen = false
+                        onClearCitySearch()
+                    },
+                    recentCities = settings.recentCities,
+                    onRemoveRecentCity = onRemoveRecentCity,
+                )
             }
         }
     }
@@ -165,8 +271,11 @@ fun WeatherScreen(
 @Composable
 private fun ForecastContentScreen(
     content: WeatherUiState.Content,
+    settings: WeatherSettings,
     onSectionSelected: (Int) -> Unit,
     onRefresh: () -> Unit,
+    onOpenUnitsSettings: () -> Unit,
+    onOpenLocationPicker: () -> Unit,
     animateIcons: Boolean,
 ) {
     Column(
@@ -176,6 +285,7 @@ private fun ForecastContentScreen(
     ) {
         ForecastBandsContainer(
             content = content,
+            settings = settings,
             onSectionSelected = onSectionSelected,
             animateIcons = animateIcons,
             modifier = Modifier
@@ -188,6 +298,9 @@ private fun ForecastContentScreen(
             isRefreshing = content.isRefreshing,
             isDemoMode = content.isDemoMode,
             onRefresh = onRefresh,
+            onOpenSettings = onOpenUnitsSettings,
+            onOpenLocationPicker = onOpenLocationPicker,
+            isCustomLocation = settings.locationPreference is LocationPreference.CustomCity,
         )
     }
 }
@@ -195,6 +308,7 @@ private fun ForecastContentScreen(
 @Composable
 private fun ForecastBandsContainer(
     content: WeatherUiState.Content,
+    settings: WeatherSettings,
     onSectionSelected: (Int) -> Unit,
     animateIcons: Boolean,
     modifier: Modifier = Modifier,
@@ -297,6 +411,7 @@ private fun ForecastBandsContainer(
                         selectionVersion = transition.version,
                         animateIcons = animateIcons,
                         onClick = { onSectionSelected(index) },
+                        settings = settings,
                     )
                 }
             },

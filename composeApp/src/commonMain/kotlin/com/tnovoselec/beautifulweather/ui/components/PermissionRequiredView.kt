@@ -44,6 +44,7 @@ fun PermissionRequiredView(
     onRetry: () -> Unit,
     onOpenSettings: (() -> Unit)?,
     onEnableDemoMode: () -> Unit,
+    onChooseCity: (() -> Unit)? = null,
     animateIcon: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
@@ -147,6 +148,24 @@ fun PermissionRequiredView(
                         .testTag("permission_retry_button"),
                 ) {
                     Text(text = "Retry")
+                }
+            }
+
+            if (onChooseCity != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = onChooseCity,
+                    border = BorderStroke(1.dp, WeatherColors.White.copy(alpha = 0.7f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = WeatherColors.White,
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("permission_search_city_button"),
+                ) {
+                    Text(text = "Search for a City")
                 }
             }
 
