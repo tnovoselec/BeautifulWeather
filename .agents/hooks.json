@@ -1,0 +1,49 @@
+{
+  "git-and-secret-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/pre_tool_guard.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/pre_edit_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "sdd-session-tracker": {
+    "PostToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/post_tool_tracker.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "sdd-completion-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/stop_sdd_gate.py",
+        "timeout": 10
+      }
+    ]
+  }
+}
